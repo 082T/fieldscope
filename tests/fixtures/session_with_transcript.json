@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "session_id": "s-transcript",
+  "events": [
+    {
+      "hook_event_name": "SessionStart",
+      "session_id": "s-transcript",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:00+00:00",
+      "transcript_path": "TRANSCRIPT_PATH_PLACEHOLDER",
+      "source": "startup"
+    },
+    {
+      "hook_event_name": "UserPromptSubmit",
+      "session_id": "s-transcript",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:05+00:00",
+      "transcript_path": "TRANSCRIPT_PATH_PLACEHOLDER",
+      "prompt": "please read the README and update the parser"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-transcript",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:07+00:00",
+      "transcript_path": "TRANSCRIPT_PATH_PLACEHOLDER",
+      "tool_name": "Read",
+      "tool_input": {"file_path": "/home/user/project/README.md"}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-transcript",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:08+00:00",
+      "transcript_path": "TRANSCRIPT_PATH_PLACEHOLDER",
+      "tool_name": "Read",
+      "tool_input": {"file_path": "/home/user/project/README.md"},
+      "tool_response": "# Project"
+    },
+    {
+      "hook_event_name": "Stop",
+      "session_id": "s-transcript",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:09+00:00",
+      "transcript_path": "TRANSCRIPT_PATH_PLACEHOLDER",
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "SessionEnd",
+      "session_id": "s-transcript",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:10+00:00",
+      "transcript_path": "TRANSCRIPT_PATH_PLACEHOLDER",
+      "reason": "logout"
+    }
+  ]
+}

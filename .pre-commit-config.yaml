@@ -1,0 +1,26 @@
+# Pre-commit hooks for fieldscope.
+#
+# The ruff version here MUST match the dev-dependency pin in pyproject.toml
+# so local and CI linting agree. mypy is intentionally NOT in pre-commit:
+# strict typing needs the full dev env, which pre-commit's isolated venv does
+# not provide. mypy runs in CI instead.
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: debug-statements
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.0
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

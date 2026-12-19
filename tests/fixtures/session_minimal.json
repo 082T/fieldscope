@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "session_id": "s-minimal",
+  "events": [
+    {
+      "hook_event_name": "SessionStart",
+      "session_id": "s-minimal",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:00+00:00",
+      "transcript_path": null,
+      "source": "startup"
+    },
+    {
+      "hook_event_name": "SessionEnd",
+      "session_id": "s-minimal",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:05:00+00:00",
+      "transcript_path": null,
+      "reason": "prompt_input_exit"
+    }
+  ]
+}

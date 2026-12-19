@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "session_id": "s-correct",
+  "events": [
+    {
+      "hook_event_name": "SessionStart",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:00+00:00",
+      "transcript_path": null,
+      "source": "startup"
+    },
+    {
+      "hook_event_name": "UserPromptSubmit",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:05+00:00",
+      "transcript_path": null,
+      "prompt": "write a function to parse CSV files"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:07+00:00",
+      "transcript_path": null,
+      "tool_name": "Write",
+      "tool_input": {"file_path": "/home/user/project/csv_parser.py", "content": "def parse_csv(path): ..."}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:08+00:00",
+      "transcript_path": null,
+      "tool_name": "Write",
+      "tool_input": {"file_path": "/home/user/project/csv_parser.py"},
+      "tool_response": {"success": true}
+    },
+    {
+      "hook_event_name": "Stop",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:09+00:00",
+      "transcript_path": null,
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "UserPromptSubmit",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:30+00:00",
+      "transcript_path": null,
+      "prompt": "no, I meant TSV files, not CSV"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:32+00:00",
+      "transcript_path": null,
+      "tool_name": "Edit",
+      "tool_input": {"file_path": "/home/user/project/csv_parser.py", "old_string": "CSV", "new_string": "TSV"}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:33+00:00",
+      "transcript_path": null,
+      "tool_name": "Edit",
+      "tool_input": {"file_path": "/home/user/project/csv_parser.py"},
+      "tool_response": {"success": true}
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:35+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "mv csv_parser.py tsv_parser.py"}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:36+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "mv csv_parser.py tsv_parser.py"},
+      "tool_response": ""
+    },
+    {
+      "hook_event_name": "Stop",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:37+00:00",
+      "transcript_path": null,
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "UserPromptSubmit",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:01:00+00:00",
+      "transcript_path": null,
+      "prompt": "undo that rename, we agreed csv_parser.py was fine"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:01:02+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "mv tsv_parser.py csv_parser.py"}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:01:03+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "mv tsv_parser.py csv_parser.py"},
+      "tool_response": ""
+    },
+    {
+      "hook_event_name": "Stop",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:01:05+00:00",
+      "transcript_path": null,
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "SessionEnd",
+      "session_id": "s-correct",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:01:10+00:00",
+      "transcript_path": null,
+      "reason": "prompt_input_exit"
+    }
+  ]
+}

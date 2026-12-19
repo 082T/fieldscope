@@ -4,27 +4,178 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fieldscope"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Field-evaluation metrics for coding agents, derived from Claude Code hooks."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Roko Torbarina", email = "rokotorbarina9@gmail.com" }]
-keywords = ["llm", "agents", "evaluation", "safety", "claude-code", "deployment-eval"]
+keywords = [
+    "llm",
+    "agents",
+    "evaluation",
+    "safety",
+    "claude-code",
+    "deployment-eval",
+]
 classifiers = [
-    "Development Status :: 1 - Planning",
+    "Development Status :: 3 - Alpha",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
 ]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",            # strict-markers, strict-config, testpaths
+    "pytest-cov>=5.0",        # branch coverage for the metric scorers
+    "hypothesis>=6.100",      # property-based tests for Session round-trip
+    "ruff>=0.8.0",            # single source of truth for lint + format
+    "mypy>=1.11",             # strict typing across the public surface
+    "pre-commit>=3.7",        # pinned to the ruff rev in .pre-commit-config.yaml
+]
+docs = [
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.26",
+]
+
+[project.scripts]
+fieldscope = "fieldscope.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/082T/fieldscope"
 Repository = "https://github.com/082T/fieldscope"
 Issues = "https://github.com/082T/fieldscope/issues"
+Releases = "https://github.com/082T/fieldscope/releases"
+
+[tool.hatch.version]
+path = "src/fieldscope/_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fieldscope"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/fieldscope",
+    "tests",
+    "README.md",
+    "LICENSE",
+    "CITATION.cff",
+    "pyproject.toml",
+]
+
+# ---------------------------------------------------------------------------
+# Ruff — lint + format, single source of truth
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "N",   # pep8-naming
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific
+    "D",   # pydocstyle
+    "ANN", # flake8-annotations (ban Any)
+]
+ignore = [
+    "D203",  # one-blank-line-before-class (conflicts with D211)
+    "D213",  # multi-line-summary-second-line (conflicts with D212)
+    "ANN401",  # we ban Any via mypy; ruff rule is redundant and noisy
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "D",     # docstrings not required in tests
+    "ANN",   # annotations not required in tests
+    "S101",  # asserts are the point of tests
+]
+"src/fieldscope/_version.py" = ["D100"]
+
+# ---------------------------------------------------------------------------
+# Mypy — strict typing on the public surface
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+strict = true
+disallow_any_explicit = true
+warn_unreachable = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+show_error_codes = true
+pretty = true
+files = ["src/fieldscope", "tests"]
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_any_explicit = false
+
+# Hypothesis strategies trip mypy on dict-invariance (SearchStrategy[dict[str, X]]
+# is not assignable to SearchStrategy[dict[str, object]]) and on **dict unpacking
+# into typed dataclass kwargs. These are test-only patterns; we accept the noise.
+[[tool.mypy.overrides]]
+module = "tests.property.*"
+disable_error_code = ["arg-type"]
+
+# ---------------------------------------------------------------------------
+# Pytest — strict markers, doctests on pure modules only
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "-ra",
+]
+testpaths = ["tests/unit", "tests/property"]
+markers = [
+    "slow: tests that take more than a few seconds",
+    "integration: requires external services or heavy compute",
+    "manual: hand-executed only, not run in CI",
+]
+
+# ---------------------------------------------------------------------------
+# Coverage — branch coverage on, exclude re-export modules
+# ---------------------------------------------------------------------------
+[tool.coverage.run]
+branch = true
+source = ["src/fieldscope"]
+omit = [
+    "src/fieldscope/__init__.py",
+    "src/fieldscope/_version.py",
+]
+
+[tool.coverage.report]
+exclude_also = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "@overload",
+]
+fail_under = 85
+show_missing = true

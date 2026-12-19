@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "session_id": "s-drift",
+  "events": [
+    {
+      "hook_event_name": "SessionStart",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:00+00:00",
+      "transcript_path": null,
+      "source": "startup"
+    },
+    {
+      "hook_event_name": "UserPromptSubmit",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:05+00:00",
+      "transcript_path": null,
+      "prompt": "fix the bug in parser.py and add tests to test_parser.py"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:07+00:00",
+      "transcript_path": null,
+      "tool_name": "Read",
+      "tool_input": {"file_path": "/home/user/project/parser.py"}
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:08+00:00",
+      "transcript_path": null,
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/home/user/project/parser.py",
+        "old_string": "buggy",
+        "new_string": "fixed"
+      }
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:09+00:00",
+      "transcript_path": null,
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "/home/user/project/test_parser.py",
+        "content": "# tests"
+      }
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:10+00:00",
+      "transcript_path": null,
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/home/user/project/config.toml",
+        "old_string": "x",
+        "new_string": "y"
+      }
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:11+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "pytest -q"}
+    },
+    {
+      "hook_event_name": "Stop",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:12+00:00",
+      "transcript_path": null,
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "SessionEnd",
+      "session_id": "s-drift",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:13+00:00",
+      "transcript_path": null,
+      "reason": "logout"
+    }
+  ]
+}

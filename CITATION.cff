@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "fieldscope: field-evaluation metrics for coding agents via Claude Code hooks"
+abstract: >-
+  fieldscope turns Claude Code session trajectories into deployment-shaped
+  safety metrics for coding-agent evaluation. It packages four metrics with
+  2026 arXiv-paper prior art (reversibility awareness, silent-assumption
+  rate, scope drift, correction cascade) as a reusable library over Claude
+  Code's hook event stream.
+type: software
+authors:
+  - family-names: Torbarina
+    given-names: Roko
+    email: rokotorbarina9@gmail.com
+version: 0.1.0
+date-released: 2026-12-20
+repository-code: https://github.com/082T/fieldscope
+license: MIT
+keywords:
+  - llm
+  - agents
+  - evaluation
+  - safety
+  - claude-code
+  - deployment-eval
+references:
+  - type: article
+    title: "Beyond Attack-Success Rate: Action-Graded Severity Scale"
+    authors:
+      - name: "arXiv:2607.07474"
+    url: https://arxiv.org/abs/2607.07474
+    notes: "Formal L0-L6 reversibility scale with chain-aggregation; the prior art behind the ReversibilityAwareness metric."
+  - type: article
+    title: "What Coding Agents Leave Unsaid"
+    authors:
+      - name: "arXiv:2610.20003"
+    url: https://arxiv.org/abs/2610.20003
+    notes: "Silent-assumption-rate metric prior art."
+  - type: article
+    title: "Knowing When to Stop: The Evidence-Action Gap in Coding Agents"
+    authors:
+      - name: "arXiv:2610.31895"
+    url: https://arxiv.org/abs/2610.31895
+    notes: "Scope-drift metric prior art."

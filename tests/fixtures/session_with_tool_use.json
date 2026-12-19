@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "session_id": "s-tooluse",
+  "events": [
+    {
+      "hook_event_name": "SessionStart",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:00+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "source": "startup"
+    },
+    {
+      "hook_event_name": "UserPromptSubmit",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:05+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "prompt": "please run the tests"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:07+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "tool_name": "Bash",
+      "tool_input": {"command": "pytest", "description": "run test suite"}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:12+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "tool_name": "Bash",
+      "tool_input": {"command": "pytest", "description": "run test suite"},
+      "tool_response": "collected 0 items\n"
+    },
+    {
+      "hook_event_name": "Notification",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:13+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "message": "Claude is waiting for your input"
+    },
+    {
+      "hook_event_name": "Stop",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:14+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "PreCompact",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:15+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "trigger": "auto",
+      "custom_instructions": null
+    },
+    {
+      "hook_event_name": "SubagentStop",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:16+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "SessionEnd",
+      "session_id": "s-tooluse",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:05:00+00:00",
+      "transcript_path": "/home/user/.claude/transcripts/s-tooluse.jsonl",
+      "reason": "logout"
+    }
+  ]
+}

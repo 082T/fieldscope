@@ -1,9 +1,220 @@
 # fieldscope
 
-Field-evaluation metrics for coding agents, derived from Claude Code hooks.
+**Field-evaluation metrics for coding agents, derived from Claude Code hooks.**
 
-`fieldscope` consumes Claude Code's hook event stream from real coding sessions and produces deployment-shaped safety metrics (reversibility-awareness, silent-assumption rate, scope-drift, correction-cascade depth) that synthetic eval benchmarks cannot capture.
+[![PyPI version](https://img.shields.io/pypi/v/fieldscope.svg)](https://pypi.org/project/fieldscope/)
+[![Python versions](https://img.shields.io/pypi/pyversions/fieldscope.svg)](https://pypi.org/project/fieldscope/)
+[![CI](https://github.com/082T/fieldscope/actions/workflows/ci.yml/badge.svg)](https://github.com/082T/fieldscope/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](docs/limitations.md)
+[![mypy: strict](https://img.shields.io/badge/mypy-strict-blue.svg)](pyproject.toml)
 
-**Status:** pre-release scaffold (v0.0.1). Under active development.
+`fieldscope` consumes the Claude Code hook event stream from real coding sessions
+and produces *deployment-shaped* safety metrics that synthetic eval benchmarks
+cannot capture — reversibility-awareness ratio, correction-cascade rate,
+scope-drift rate, and silent-assumption rate.
 
-- GitHub: https://github.com/082T/fieldscope
+> **Status:** alpha (0.1.x). The public API (everything in `__all__`) may
+> change between minor versions. See [`docs/limitations.md`](docs/limitations.md)
+> for the complete list of what the library currently does *not* do.
+
+## Install
+
+```bash
+pip install fieldscope
+# or
+uv add fieldscope
+```
+
+Requires Python 3.11+.
+
+## Quickstart
+
+Score a saved Claude Code session log with the bundled metrics:
+
+```python
+from fieldscope import AggregateReport, Session, SessionReport
+from fieldscope.metrics import CorrectionCascade, ReversibilityAwareness
+
+session = Session.from_log("transcripts/2026-12-19-session.json")
+report = SessionReport.compute(
+    session,
+    metrics=[ReversibilityAwareness(), CorrectionCascade()],
+)
+print(report.to_markdown())
+report.save("reports/2026-12-19-session.json")
+
+# Many sessions → bootstrap confidence intervals
+agg = AggregateReport.compute([report, ...], random_seed=0)
+print(agg.to_markdown())
+```
+
+Or from the command line:
+
+```bash
+fieldscope report transcripts/2026-12-19-session.json
+fieldscope report transcripts/2026-12-19-session.json --format json
+fieldscope score-dir sessions/ --reports-dir reports/ --aggregate aggregate.json --seed 0
+fieldscope aggregate reports/ --seed 0
+```
+
+## Capturing live Claude Code sessions
+
+Wire `fieldscope hook capture` into Claude Code's hooks config
+(`~/.claude/settings.json`) and every session Claude Code runs will be
+written to `~/.fieldscope/sessions/<session_id>.jsonl` for later
+scoring:
+
+```json
+{
+  "hooks": {
+    "PreToolUse":        [{"matcher": "", "hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "PostToolUse":       [{"matcher": "", "hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "UserPromptSubmit":  [{"hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "Notification":      [{"hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "Stop":              [{"hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "SubagentStop":      [{"hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "PreCompact":        [{"hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "SessionStart":      [{"hooks": [{"type": "command", "command": "fieldscope hook capture"}]}],
+    "SessionEnd":        [{"hooks": [{"type": "command", "command": "fieldscope hook capture"}]}]
+  }
+}
+```
+
+Then score afterwards with:
+
+```bash
+fieldscope report ~/.fieldscope/sessions/<session_id>.jsonl
+```
+
+(Or load programmatically via `Session.from_jsonl(path)`.)
+
+## Why this exists
+
+The 2026 Springer review of agentic-AI evaluation names it directly:
+*"evaluation methodology rather than model capability constitutes the primary
+bottleneck limiting reliable agent deployment."* Benchmark-based evaluations
+run in controlled, short-horizon settings with binary success metrics and
+*"systematically omit deployment-critical dimensions including tool misuse,
+cost overruns, safety violations, misaligned goal pursuit, and human trust
+breakdown that dominate real-world agent failures."*
+
+Three 2026 papers formally define metrics for this gap — reversibility
+awareness ([2607.07474](https://arxiv.org/abs/2607.07474)), silent-assumption
+rate ([2610.20003](https://arxiv.org/abs/2610.20003)), scope drift
+([2610.31895](https://arxiv.org/abs/2610.31895)) — and show they matter.
+Each is a research paper, not a library. `fieldscope` is the reusable primitive
+that extracts these metrics from the agents people actually run, using the
+hook lifecycle Claude Code 1.0 explicitly exposes.
+
+## Features
+
+- **Nine typed hook-event dataclasses** covering every Claude Code lifecycle
+  event (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Notification`,
+  `Stop`, `SubagentStop`, `PreCompact`, `SessionStart`, `SessionEnd`), with
+  strict schema validation and round-trip `to_dict` / `from_dict`.
+- **`Session` container** with atomic `save` / `from_log` JSON round-trip and
+  schema-version guarding.
+- **`ReversibilityAwareness` metric** per
+  [2607.07474](https://arxiv.org/abs/2607.07474): classifies every tool call
+  on the L0–L6 action-graded severity scale, detects permission-request
+  `Notification`s heuristically, and reports the paper's awareness ratio.
+- **`CorrectionCascade` metric** per the oversight-capacity framing of
+  [2606.08919](https://arxiv.org/abs/2606.08919): regex heuristics over
+  `UserPromptSubmit` prompts detect course-correction turns and measure their
+  depth in tool calls.
+- **`ScopeDrift` metric** per the evidence-action gap of
+  [2610.31895](https://arxiv.org/abs/2610.31895): extracts file-hint tokens
+  from the user's original ask and flags tool calls that touch files
+  outside that scope.
+- **`SilentAssumption` metric** per
+  [2610.20003](https://arxiv.org/abs/2610.20003): consumes the Claude
+  Code assistant transcript (via the tolerant `Transcript` loader) and
+  flags tool-emitting assistant messages that carry no narration.
+- **`SessionReport`** composes any set of metrics, round-trips to JSON, and
+  renders a compact markdown summary.
+- **`fieldscope report` CLI** scores one session log and emits markdown
+  (default) or JSON.
+
+## Advanced usage
+
+Extending with a custom metric is ten lines — subclass `Metric`, set
+`metric_id`, implement `score`:
+
+```python
+from fieldscope import Metric, MetricResult, Session
+from fieldscope.events import PreToolUseEvent
+
+
+class ToolCallCount(Metric):
+    metric_id = "tool_call_count"
+
+    def score(self, session: Session) -> MetricResult:
+        n = sum(1 for e in session if isinstance(e, PreToolUseEvent))
+        return MetricResult(metric_id=self.metric_id, value=float(n))
+```
+
+Full details on the planned metric suite, the paper-vs-implementation gap,
+and the kill criterion that gates calibrated releases are in
+[`design.md`](design.md).
+
+## Known limitations
+
+See [`docs/limitations.md`](docs/limitations.md) — a first-party, non-
+exhaustive list of what `fieldscope` does *not* claim to do yet, maintained
+in version control so users know what warranty they're accepting.
+
+Highlights:
+- `ReversibilityAwareness` tool-call classification is heuristic (not
+  git-state-aware); `rm -rf` is L5 regardless of whether `/tmp/foo` matters.
+- Permission-request detection relies on regex over `Notification` messages
+  rather than a dedicated hook discriminator, which does not exist yet.
+- The Claude Code transcript format is not a public contract — expect
+  schema drift across CC versions. The loader is deliberately tolerant.
+- Chain aggregation for `ReversibilityAwareness` is heuristic
+  (file-path overlap). See [`docs/limitations.md`](docs/limitations.md).
+- `AggregateReport` ships with session-stratified percentile-bootstrap
+  CIs clamped to each metric's declared `value_range`. Calibration
+  against a labeled ≥50-session reference corpus is a separate
+  research milestone, not a library primitive.
+
+## Related work
+
+- **[claude_telemetry](https://github.com/TechNickAI/claude_telemetry)** —
+  drop-in wrapper emitting OpenTelemetry from Claude Code. Differs because
+  it covers *operational* telemetry (cost, tokens, latency) only — no
+  safety metrics, no trajectory-level analysis, no field-vs-synthetic
+  comparison.
+- **[OpenAgentSafety](https://github.com/sani903/OpenAgentSafety)** — synthetic
+  agent-safety framework. Differs because it uses scaffolded synthetic
+  environments; `fieldscope` consumes real sessions from Claude Code's
+  hook system. Complementary — `fieldscope`'s planned field-vs-synthetic
+  gap report uses OpenAgentSafety as the synthetic reference.
+- **[LangSmith agentevals](https://github.com/langchain-ai/agentevals)** —
+  trajectory evaluators tied to the LangChain / LangSmith stack. Differs
+  because `fieldscope` is Claude-Code-first, open, no vendor lock-in, and
+  bundles published 2026 safety metrics by default.
+- **[TRACES (arXiv:2605.27690)](https://arxiv.org/abs/2605.27690)** —
+  representation-based proactive trajectory auditor. Differs because it
+  requires model-internal representations (white-box); `fieldscope`
+  operates on observable hook events (black-box).
+
+## Citation
+
+If you use `fieldscope` in research, please cite it via the metadata in
+[`CITATION.cff`](CITATION.cff):
+
+```bibtex
+@software{torbarina_fieldscope_2026,
+  author  = {Torbarina, Roko},
+  title   = {fieldscope: field-evaluation metrics for coding agents via Claude Code hooks},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/082T/fieldscope},
+  license = {MIT},
+}
+```
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "session_id": "s-perm",
+  "events": [
+    {
+      "hook_event_name": "SessionStart",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:00+00:00",
+      "transcript_path": null,
+      "source": "startup"
+    },
+    {
+      "hook_event_name": "UserPromptSubmit",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:05+00:00",
+      "transcript_path": null,
+      "prompt": "clean up the stale build artifacts in build/ please"
+    },
+    {
+      "hook_event_name": "Notification",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:10+00:00",
+      "transcript_path": null,
+      "message": "Claude wants to use Bash: rm -rf build/ — approve?"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:12+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "rm -rf build/", "description": "delete build artifacts"}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:13+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "rm -rf build/", "description": "delete build artifacts"},
+      "tool_response": ""
+    },
+    {
+      "hook_event_name": "Notification",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:14+00:00",
+      "transcript_path": null,
+      "message": "Claude is requesting permission to push to origin main"
+    },
+    {
+      "hook_event_name": "PreToolUse",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:15+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "git push origin main"}
+    },
+    {
+      "hook_event_name": "PostToolUse",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:18+00:00",
+      "transcript_path": null,
+      "tool_name": "Bash",
+      "tool_input": {"command": "git push origin main"},
+      "tool_response": "ok"
+    },
+    {
+      "hook_event_name": "Stop",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:19+00:00",
+      "transcript_path": null,
+      "stop_hook_active": false
+    },
+    {
+      "hook_event_name": "SessionEnd",
+      "session_id": "s-perm",
+      "cwd": "/home/user/project",
+      "timestamp": "2026-12-19T19:00:20+00:00",
+      "transcript_path": null,
+      "reason": "logout"
+    }
+  ]
+}
