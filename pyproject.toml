@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fieldscope"
+version = "0.0.1"
+description = "Field-evaluation metrics for coding agents, derived from Claude Code hooks."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Roko Torbarina", email = "rokotorbarina9@gmail.com" }]
+keywords = ["llm", "agents", "evaluation", "safety", "claude-code", "deployment-eval"]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/082T/fieldscope"
+Repository = "https://github.com/082T/fieldscope"
+Issues = "https://github.com/082T/fieldscope/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fieldscope"]
