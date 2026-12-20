@@ -20,7 +20,7 @@ labeled set of your own sessions.
 
 | Param | Default | Why | Calibration hint |
 |---|---|---|---|
-| `_SHORT_PROMPT_THRESHOLD` (module-level constant) | `80` chars | Weak leading markers (`no, wait, …`) must be in a *short* prompt to count as a correction. | Not exposed as a kwarg; patch the module if your corpus has long reply styles. |
+| `short_prompt_threshold` | `80` chars | Weak leading markers (`no, wait, …`) must be in a *short* prompt to count as a correction. | Raise for reply styles that run longer; lower to tighten the heuristic. |
 | Strong patterns (matching anywhere) | fixed set | `that's wrong`, `I meant`, `misunderstood`, `undo`, `revert`, `rollback`, plus narrowed `don't + <coding verb>`. | See `_STRONG_PATTERNS` in `correction_cascade.py`. |
 
 ## `ScopeDrift`
@@ -46,6 +46,7 @@ labeled set of your own sessions.
 | `random_seed` | `None` | Non-reproducible by default; always pass an int for a paper. | Record whatever seed you used in the manifest. |
 | `include_predicate` | `default_include_predicate` | Drops results with `status != "ok"` so degraded sessions don't drag the mean toward 0. | Pass `lambda _: True` to aggregate everything (rarely what you want). |
 | `value_ranges` | `None` | No clamping. | Pass `collect_value_ranges(metrics)` to clamp bootstrap bounds to each metric's declared `value_range`. |
+| `bootstrap_method` | `"percentile"` | Raw bootstrap quantiles — simple, well-understood. | Pass `"bca"` for Efron's bias-corrected and accelerated bootstrap when the per-session distribution is skewed or piles against a bound; the choice is captured in `manifest["bootstrap_method"]`. |
 
 ## `fieldscope hook capture`
 
@@ -59,14 +60,23 @@ labeled set of your own sessions.
 |---|---|---|---|
 | `--continue-on-error` | off | Fail fast — a bad session usually means a schema bug worth investigating. | Turn on when running an unattended batch over a large corpus; pair with `--errors-out`. |
 | `--errors-out` | None | No sidecar written. | Set to a path to get a machine-parseable list of skipped sessions. |
+| `--metrics` | all bundled metrics | Full default suite. | Pass a comma-separated list of `metric_id`s to pin which metrics score the batch and in what column order. |
+| `--bootstrap-method` | `percentile` | See `AggregateReport.compute`. | Pass `bca` to flow BCa through the aggregate and into `manifest["bootstrap_method"]`. |
+
+## `fieldscope report` / `fieldscope aggregate` shared flags
+
+| Param | Default | Why | Calibration hint |
+|---|---|---|---|
+| `--metrics` (`report`) | all bundled metrics | Full default suite. | Same as `score-dir --metrics`. |
+| `--bootstrap-method` (`aggregate`) | `percentile` | See `AggregateReport.compute`. | Same as `score-dir --bootstrap-method`. |
 
 ## Pinned module-level constants
 
 These are intentionally not exposed as constructor kwargs; they live
 in the module where they are used and require editing to override:
 
-- `fieldscope.metrics.correction_cascade._SHORT_PROMPT_THRESHOLD`
 - `fieldscope.metrics.correction_cascade._WEAK_LEADING_PATTERN`
+- `fieldscope.metrics.correction_cascade._STRONG_PATTERNS`
 - `fieldscope.metrics.tool_classification._DEFAULT_TOOL_LEVELS`
   (overridable via `ToolClassifier(tool_levels=...)`)
 - `fieldscope.metrics.tool_classification._BASH_RULES`

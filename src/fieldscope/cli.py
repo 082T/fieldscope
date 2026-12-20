@@ -32,6 +32,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
+from fieldscope._bootstrap import BootstrapMethod
 from fieldscope._version import __version__
 from fieldscope.aggregate import AggregateReport
 from fieldscope.events import SessionStartEvent, parse_event
@@ -64,6 +65,41 @@ def _default_metrics() -> list[Metric]:
     ]
 
 
+def _select_metrics(selection: str | None) -> list[Metric] | str:
+    """Return the metric suite filtered by a ``--metrics`` CLI value.
+
+    ``selection`` is a comma-separated list of metric ids (e.g.
+    ``reversibility_awareness,correction_cascade``). ``None`` returns
+    the full default suite. Unknown ids yield an error-message string
+    the caller is expected to emit on stderr before returning
+    :data:`EXIT_LIBRARY_ERROR`.
+    """
+    metrics = _default_metrics()
+    if selection is None:
+        return metrics
+    requested = [name.strip() for name in selection.split(",") if name.strip()]
+    if not requested:
+        return "the --metrics value must list at least one metric id"
+    available = {m.metric_id: m for m in metrics}
+    unknown = [name for name in requested if name not in available]
+    if unknown:
+        return (
+            f"unknown metric id(s): {', '.join(sorted(unknown))}. "
+            f"Available: {', '.join(sorted(available))}."
+        )
+    # Preserve the user's requested order so paper tables can pin
+    # column order via --metrics. Dedupe while preserving first
+    # appearance so a stray duplicate doesn't double-score a session.
+    seen: set[str] = set()
+    ordered: list[Metric] = []
+    for name in requested:
+        if name in seen:
+            continue
+        seen.add(name)
+        ordered.append(available[name])
+    return ordered
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fieldscope CLI.
 
@@ -89,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
             session_path=Path(cast(str, args.session_path)),
             output_format=cast(str, args.format),
             output_path=(Path(cast(str, args.output)) if cast("str | None", args.output) else None),
+            metrics_selection=cast("str | None", args.metrics),
         )
     if command == "hook":
         sub = cast(str | None, getattr(args, "hook_command", None))
@@ -106,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
             confidence=cast(float, args.confidence),
             n_bootstrap=cast(int, args.n_bootstrap),
             random_seed=cast("int | None", args.seed),
+            bootstrap_method=cast(BootstrapMethod, args.bootstrap_method),
         )
     if command == "score-dir":
         return _cmd_score_dir(
@@ -125,6 +163,8 @@ def main(argv: list[str] | None = None) -> int:
             errors_out=(
                 Path(cast(str, args.errors_out)) if cast("str | None", args.errors_out) else None
             ),
+            metrics_selection=cast("str | None", args.metrics),
+            bootstrap_method=cast(BootstrapMethod, args.bootstrap_method),
         )
     return EXIT_USAGE  # pragma: no cover — argparse rejects unknown subcommands
 
@@ -159,6 +199,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--output",
         default=None,
         help="write output to this file instead of stdout",
+    )
+    report_parser.add_argument(
+        "--metrics",
+        default=None,
+        help=(
+            "comma-separated metric ids to score (e.g. "
+            "'reversibility_awareness,correction_cascade'). Default: all bundled metrics"
+        ),
     )
 
     hook_parser = subparsers.add_parser(
@@ -215,6 +263,16 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="seed the bootstrap RNG for reproducible CIs",
     )
+    aggregate_parser.add_argument(
+        "--bootstrap-method",
+        choices=("percentile", "bca"),
+        default="percentile",
+        help=(
+            "bootstrap CI method. 'percentile' (default) is the raw bootstrap quantiles; "
+            "'bca' applies Efron's bias-corrected and accelerated adjustment, recommended "
+            "when the per-session distribution is skewed or piles against a bound"
+        ),
+    )
 
     score_dir_parser = subparsers.add_parser(
         "score-dir",
@@ -267,6 +325,23 @@ def _build_parser() -> argparse.ArgumentParser:
             "to this file (only has an effect with --continue-on-error)"
         ),
     )
+    score_dir_parser.add_argument(
+        "--metrics",
+        default=None,
+        help=(
+            "comma-separated metric ids to score (e.g. "
+            "'reversibility_awareness,correction_cascade'). Default: all bundled metrics"
+        ),
+    )
+    score_dir_parser.add_argument(
+        "--bootstrap-method",
+        choices=("percentile", "bca"),
+        default="percentile",
+        help=(
+            "bootstrap CI method; see 'fieldscope aggregate --help' for details "
+            "(default: percentile)"
+        ),
+    )
     return parser
 
 
@@ -275,7 +350,12 @@ def _cmd_report(
     session_path: Path,
     output_format: str,
     output_path: Path | None,
+    metrics_selection: str | None,
 ) -> int:
+    selection = _select_metrics(metrics_selection)
+    if isinstance(selection, str):
+        _emit_error(selection)
+        return EXIT_LIBRARY_ERROR
     loader = Session.load
     try:
         session = loader(session_path)
@@ -283,7 +363,7 @@ def _cmd_report(
         _emit_error(str(exc))
         return EXIT_LIBRARY_ERROR
 
-    report = SessionReport.compute(session, metrics=_default_metrics())
+    report = SessionReport.compute(session, metrics=selection)
     text = (
         json.dumps(report.to_dict(), indent=2) + "\n"
         if output_format == "json"
@@ -377,6 +457,7 @@ def _cmd_aggregate(
     confidence: float,
     n_bootstrap: int,
     random_seed: int | None,
+    bootstrap_method: BootstrapMethod,
 ) -> int:
     if not reports_dir.is_dir():
         _emit_error(f"{reports_dir} is not a directory")
@@ -398,6 +479,7 @@ def _cmd_aggregate(
         n_bootstrap=n_bootstrap,
         random_seed=random_seed,
         value_ranges=collect_value_ranges(_default_metrics()),
+        bootstrap_method=bootstrap_method,
     )
     text = (
         json.dumps(aggregate.to_dict(), indent=2) + "\n"
@@ -419,6 +501,8 @@ def _cmd_score_dir(
     random_seed: int | None,
     continue_on_error: bool = False,
     errors_out: Path | None = None,
+    metrics_selection: str | None = None,
+    bootstrap_method: BootstrapMethod = "percentile",
 ) -> int:
     if not sessions_dir.is_dir():
         _emit_error(f"{sessions_dir} is not a directory")
@@ -435,7 +519,11 @@ def _cmd_score_dir(
         except OSError as exc:
             _emit_error(f"failed to create reports dir {reports_dir}: {exc}")
             return EXIT_LIBRARY_ERROR
-    metrics = _default_metrics()
+    selection = _select_metrics(metrics_selection)
+    if isinstance(selection, str):
+        _emit_error(selection)
+        return EXIT_LIBRARY_ERROR
+    metrics = selection
     reports: list[SessionReport] = []
     errors: list[dict[str, str]] = []
     for session_path in session_paths:
@@ -472,6 +560,7 @@ def _cmd_score_dir(
         n_bootstrap=n_bootstrap,
         random_seed=random_seed,
         value_ranges=collect_value_ranges(metrics),
+        bootstrap_method=bootstrap_method,
     )
     if aggregate_path is not None:
         try:

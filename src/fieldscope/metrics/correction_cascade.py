@@ -85,20 +85,31 @@ _WEAK_LEADING_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"^\s*(no|wait|stop|actually|nope)\b\s*[,:;.!?]",
     re.IGNORECASE,
 )
-_SHORT_PROMPT_THRESHOLD: Final[int] = 80
+_DEFAULT_SHORT_PROMPT_THRESHOLD: Final[int] = 80
 
 
-def _is_correction(prompt: str) -> bool:
+def _is_correction(prompt: str, *, short_prompt_threshold: int) -> bool:
     """Return ``True`` when the prompt matches a correction heuristic."""
     text = prompt.strip()
     for pattern in _STRONG_PATTERNS:
         if pattern.search(text):
             return True
-    return bool(_WEAK_LEADING_PATTERN.search(text) and len(text) <= _SHORT_PROMPT_THRESHOLD)
+    return bool(_WEAK_LEADING_PATTERN.search(text) and len(text) <= short_prompt_threshold)
 
 
 class CorrectionCascade(Metric):
     """Fraction of user turns that correct the agent's prior work.
+
+    Parameters
+    ----------
+    short_prompt_threshold : int, optional
+        Maximum character length for the weak leading-marker rule (a
+        prompt opening with ``no,``/``wait,``/``stop,``/``actually,``/
+        ``nope,`` counts as a correction only when the full stripped
+        text is at most this long). Defaults to ``80`` — enough to
+        catch typical course-correction one-liners while rejecting
+        topic pivots. Raise this for reply styles that run longer;
+        lower it to tighten the heuristic.
 
     Examples
     --------
@@ -110,6 +121,15 @@ class CorrectionCascade(Metric):
 
     metric_id: ClassVar[str] = "correction_cascade"
     value_range: ClassVar[tuple[float, float] | None] = (0.0, 1.0)
+
+    def __init__(
+        self,
+        *,
+        short_prompt_threshold: int = _DEFAULT_SHORT_PROMPT_THRESHOLD,
+    ) -> None:
+        if short_prompt_threshold < 0:
+            raise ValueError(f"short_prompt_threshold must be >= 0, got {short_prompt_threshold}.")
+        self.short_prompt_threshold = short_prompt_threshold
 
     def score(self, session: Session) -> MetricResult:
         """Score ``session`` and return the correction rate.
@@ -137,7 +157,9 @@ class CorrectionCascade(Metric):
         for event in session:
             if isinstance(event, UserPromptSubmitEvent):
                 user_turn_count += 1
-                if seen_first_prompt and _is_correction(event.prompt):
+                if seen_first_prompt and _is_correction(
+                    event.prompt, short_prompt_threshold=self.short_prompt_threshold
+                ):
                     depth = current_turn_tool_calls
                     correction_count += 1
                     total_depth += depth
@@ -169,6 +191,7 @@ class CorrectionCascade(Metric):
                 "correction_rate": correction_rate,
                 "mean_depth": mean_depth,
                 "max_depth": max_depth,
+                "short_prompt_threshold": self.short_prompt_threshold,
                 "corrections": corrections,
             },
         )

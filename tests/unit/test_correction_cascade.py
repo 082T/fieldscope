@@ -245,3 +245,28 @@ def test_metric_result_round_trips_via_report(fixtures_dir: Path, tmp_path: Path
     report.save(destination)
     reloaded = SessionReport.from_log(destination)
     assert reloaded == report
+
+
+# -------- short_prompt_threshold kwarg --------
+
+
+def test_short_prompt_threshold_excludes_longer_pivots() -> None:
+    # The weak leading marker ("actually,") normally counts when the
+    # whole prompt is short. With a strict threshold of 20, an 80-char
+    # prompt no longer qualifies.
+    long_pivot = "actually, let's think about the design of the whole system before coding"
+    events: tuple[HookEvent, ...] = (
+        _prompt("start building"),
+        _prompt(long_pivot),
+    )
+    default = CorrectionCascade().score(_session(events))
+    strict = CorrectionCascade(short_prompt_threshold=20).score(_session(events))
+    assert default.details["correction_count"] == 1
+    assert strict.details["correction_count"] == 0
+    # The configured threshold flows into details for audit.
+    assert strict.details["short_prompt_threshold"] == 20
+
+
+def test_short_prompt_threshold_rejects_negative_values() -> None:
+    with pytest.raises(ValueError, match="short_prompt_threshold"):
+        CorrectionCascade(short_prompt_threshold=-1)

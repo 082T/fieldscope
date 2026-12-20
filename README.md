@@ -64,6 +64,13 @@ fieldscope report transcripts/2026-12-19-session.json
 fieldscope report transcripts/2026-12-19-session.json --format json
 fieldscope score-dir sessions/ --reports-dir reports/ --aggregate aggregate.json --seed 0
 fieldscope aggregate reports/ --seed 0
+
+# Score only a subset of metrics (comma-separated metric_ids).
+fieldscope report session.json --metrics reversibility_awareness,correction_cascade
+
+# Request Efron's bias-corrected and accelerated bootstrap CIs — recommended
+# when the per-session value distribution is skewed or piles against a bound.
+fieldscope aggregate reports/ --seed 0 --bootstrap-method bca
 ```
 
 ## Capturing live Claude Code sessions
@@ -172,8 +179,10 @@ hook lifecycle Claude Code 1.0 explicitly exposes.
 - **`SessionReport`** composes any set of metrics, round-trips to JSON, and
   renders a compact markdown summary.
 - **`AggregateReport`** composes many per-session reports into per-metric
-  summaries with percentile-bootstrap CIs, clamped to
-  each metric's declared `value_range`.
+  summaries with bootstrap CIs — raw percentile by default, Efron's
+  bias-corrected and accelerated (BCa) on request — clamped to each
+  metric's declared `value_range`. The chosen method is recorded in
+  the aggregate's reproducibility `manifest`.
 - **Four-command CLI**: `fieldscope report <session>` scores one session
   (markdown or JSON); `fieldscope score-dir <dir>` scores every session
   under a directory and optionally writes per-session reports and the
@@ -216,6 +225,35 @@ table (`tool_levels`, `bash_rules`, `sensitive_path_patterns`,
 and `AggregateReport`'s manifest records a SHA-256 of the classifier
 tables so a paper reader can detect when the numbers were produced
 with a non-default classifier.
+
+## Calibrating thresholds against your own corpus
+
+Every default threshold in `fieldscope` is a stated judgment, not a
+fit to labelled data (see [`docs/defaults.md`](docs/defaults.md) for
+the full table). If you plan to cite fieldscope numbers, validate
+the defaults against your own sessions first. The canonical shape of
+a calibration run is:
+
+```python
+from fieldscope import AggregateReport, Session, SessionReport
+from fieldscope.metrics import ReversibilityAwareness, collect_value_ranges
+
+sessions = [Session.load(p) for p in sorted(corpus_dir.glob("*.json"))]
+for threshold in (2, 3, 4):
+    metric = ReversibilityAwareness(permission_threshold=threshold)
+    reports = [SessionReport.compute(s, metrics=[metric]) for s in sessions]
+    agg = AggregateReport.compute(
+        reports,
+        random_seed=0,
+        bootstrap_method="bca",
+        value_ranges=collect_value_ranges([metric]),
+    )
+    print(threshold, agg.get("reversibility_awareness").mean)
+```
+
+Then pick the threshold whose aggregate behaviour matches your human
+judgment on a small held-out subset — fieldscope is deliberately
+open about every knob so this sweep is a few lines, not a fork.
 
 ## Advanced usage
 
@@ -261,10 +299,10 @@ Highlights:
   schema drift across CC versions. The loader is deliberately tolerant.
 - Chain aggregation for `ReversibilityAwareness` is heuristic
   (file-path overlap). See [`docs/limitations.md`](docs/limitations.md).
-- `AggregateReport` ships with percentile-bootstrap
-  CIs clamped to each metric's declared `value_range`. Calibration
-  against a labeled ≥50-session reference corpus is a separate
-  research milestone, not a library primitive.
+- `AggregateReport` ships with bootstrap CIs — raw percentile by
+  default, Efron BCa on request — clamped to each metric's declared
+  `value_range`. Calibration against a labeled ≥50-session reference
+  corpus is a separate research milestone, not a library primitive.
 
 ## Related work
 

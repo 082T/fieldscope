@@ -16,3 +16,6 @@ venv/
 .coverage
 coverage.xml
 htmlcov/
+
+# Output of examples/end_to_end.py when run against the tests/fixtures/ dir
+tests/reports/

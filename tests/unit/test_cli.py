@@ -533,3 +533,126 @@ def test_score_dir_continue_on_error_keeps_going_past_bad_files(
     assert "skipping" in captured.err
     sidecar = json.loads(errors_sidecar.read_text(encoding="utf-8"))
     assert any(e["phase"] == "load" and "broken.json" in e["path"] for e in sidecar["errors"])
+
+
+# -------- --metrics flag --------
+
+
+def test_report_metrics_flag_filters_to_requested_ids(
+    fixtures_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = main(
+        [
+            "report",
+            str(fixtures_dir / "session_minimal.json"),
+            "--format",
+            "json",
+            "--metrics",
+            "reversibility_awareness",
+        ]
+    )
+    assert rc == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    ids = [r["metric_id"] for r in payload["results"]]
+    assert ids == ["reversibility_awareness"]
+
+
+def test_report_metrics_flag_preserves_order_and_dedupes(
+    fixtures_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # User order is honored; duplicates collapse to the first occurrence.
+    rc = main(
+        [
+            "report",
+            str(fixtures_dir / "session_minimal.json"),
+            "--format",
+            "json",
+            "--metrics",
+            "correction_cascade,reversibility_awareness,correction_cascade",
+        ]
+    )
+    assert rc == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    ids = [r["metric_id"] for r in payload["results"]]
+    assert ids == ["correction_cascade", "reversibility_awareness"]
+
+
+def test_report_metrics_flag_rejects_unknown_id(
+    fixtures_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = main(
+        [
+            "report",
+            str(fixtures_dir / "session_minimal.json"),
+            "--metrics",
+            "not_a_real_metric",
+        ]
+    )
+    assert rc == EXIT_LIBRARY_ERROR
+    assert "unknown metric id" in capsys.readouterr().err
+
+
+def test_report_metrics_flag_rejects_empty_value(
+    fixtures_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = main(
+        [
+            "report",
+            str(fixtures_dir / "session_minimal.json"),
+            "--metrics",
+            "   ,  ",
+        ]
+    )
+    assert rc == EXIT_LIBRARY_ERROR
+    assert "must list at least one metric id" in capsys.readouterr().err
+
+
+def test_score_dir_metrics_flag_filters_the_batch(
+    fixtures_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    good = fixtures_dir / "session_minimal.json"
+    (sessions_dir / "good.json").write_text(good.read_text(encoding="utf-8"), encoding="utf-8")
+    rc = main(
+        [
+            "score-dir",
+            str(sessions_dir),
+            "--format",
+            "json",
+            "--seed",
+            "0",
+            "--metrics",
+            "reversibility_awareness",
+        ]
+    )
+    assert rc == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert list(payload["stats"]) == ["reversibility_awareness"]
+
+
+# -------- --bootstrap-method flag --------
+
+
+def test_score_dir_bca_method_flows_to_manifest(
+    fixtures_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    good = fixtures_dir / "session_minimal.json"
+    (sessions_dir / "good.json").write_text(good.read_text(encoding="utf-8"), encoding="utf-8")
+    rc = main(
+        [
+            "score-dir",
+            str(sessions_dir),
+            "--format",
+            "json",
+            "--seed",
+            "0",
+            "--bootstrap-method",
+            "bca",
+        ]
+    )
+    assert rc == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["manifest"]["bootstrap_method"] == "bca"

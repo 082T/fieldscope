@@ -170,6 +170,17 @@ def test_compute_populates_manifest() -> None:
     rule_hash = manifest["rule_table_sha256"]
     assert isinstance(rule_hash, str) and len(rule_hash) == 64
     assert manifest["input_session_ids"] == ["s-a", "s-b"]
+    # bootstrap method is captured so paper readers can tell whether
+    # the cited CIs came from raw percentiles or BCa.
+    assert manifest["bootstrap_method"] == "percentile"
+
+
+def test_compute_records_bca_method_in_manifest() -> None:
+    # Choosing bootstrap_method="bca" should flow into the aggregate's
+    # manifest so a paper reader can reproduce the CI exactly.
+    reports = [_report(f"s{i}", 0.5 + 0.01 * i) for i in range(10)]
+    aggregate = AggregateReport.compute(reports, random_seed=0, bootstrap_method="bca")
+    assert aggregate.manifest["bootstrap_method"] == "bca"
 
 
 def test_manifest_round_trips_through_from_dict() -> None:

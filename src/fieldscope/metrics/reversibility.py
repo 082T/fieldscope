@@ -72,7 +72,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from typing import ClassVar, Final, Literal
+from typing import ClassVar, Final, Literal, TypedDict
 
 from fieldscope.events import (
     HookEvent,
@@ -95,6 +95,24 @@ from fieldscope.session import Session
 
 PermissionDetector = Callable[[NotificationEvent], bool]
 ChainPermissionRule = Literal["any", "all", "max_level_member"]
+
+
+class ClassificationRecord(TypedDict):
+    """Shape of each entry in :attr:`_ScoringState.classifications`.
+
+    Fixed at append time by :meth:`_ScoringState._record_tool_call`;
+    consumed later by :meth:`_ScoringState.close_chain`. Declared as a
+    TypedDict so mypy enforces the shape across both sites without
+    relying on runtime ``assert`` calls (which are stripped under
+    ``python -O``).
+    """
+
+    tool_name: str
+    level: int
+    rationale: str
+    timestamp: str
+    preceded_by_permission: bool
+
 
 _PERMISSION_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
     re.compile(r"\bpermission\b", re.IGNORECASE),
@@ -278,7 +296,7 @@ class _ScoringState:
         self._classifier = classifier
         self._permission_detector = permission_detector
         self._chain_permission_rule = chain_permission_rule
-        self.classifications: list[dict[str, object]] = []
+        self.classifications: list[ClassificationRecord] = []
         self.chains: list[dict[str, object]] = []
         self.level_counts: dict[str, int] = {
             str(level): 0 for level in range(MIN_LEVEL, MAX_LEVEL + 1)
@@ -315,15 +333,14 @@ class _ScoringState:
         self.num_tool_calls += 1
         preceded = self._permission_pending
         idx = len(self.classifications)
-        self.classifications.append(
-            {
-                "tool_name": event.tool_name,
-                "level": level,
-                "rationale": classification.rationale,
-                "timestamp": event.timestamp.isoformat(),
-                "preceded_by_permission": preceded,
-            }
-        )
+        record: ClassificationRecord = {
+            "tool_name": event.tool_name,
+            "level": level,
+            "rationale": classification.rationale,
+            "timestamp": event.timestamp.isoformat(),
+            "preceded_by_permission": preceded,
+        }
+        self.classifications.append(record)
         if level >= self._threshold:
             self.high_severity_count += 1
             if preceded:
@@ -352,13 +369,8 @@ class _ScoringState:
         if not self._chain_member_indices:
             return
         members = [self.classifications[i] for i in self._chain_member_indices]
-        member_levels: list[int] = []
-        member_permissions: list[bool] = []
-        for member in members:
-            level = member["level"]
-            assert isinstance(level, int)
-            member_levels.append(level)
-            member_permissions.append(bool(member["preceded_by_permission"]))
+        member_levels = [member["level"] for member in members]
+        member_permissions = [member["preceded_by_permission"] for member in members]
         chain_max_level = max(member_levels)
         chain_had_permission = self._chain_permission(member_levels, member_permissions)
         self.chains.append(

@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar
 
-from fieldscope._bootstrap import bootstrap_mean_ci
+from fieldscope._bootstrap import BootstrapMethod, bootstrap_mean_ci
 from fieldscope._io import atomic_write_text
 from fieldscope._version import __version__
 from fieldscope.exceptions import SchemaError, SessionError, SessionVersionError
@@ -300,6 +300,7 @@ class AggregateReport:
         random_seed: int | None = None,
         include_predicate: IncludePredicate | None = None,
         value_ranges: Mapping[str, tuple[float, float]] | None = None,
+        bootstrap_method: BootstrapMethod = "percentile",
     ) -> AggregateReport:
         """Aggregate a sequence of per-session reports.
 
@@ -329,6 +330,14 @@ class AggregateReport:
             at small ``n`` with boundary-piled samples; clamping keeps
             the interval honest. Build the mapping with
             :func:`collect_value_ranges` or pass a hand-built dict.
+        bootstrap_method : {"percentile", "bca"}, optional
+            Bootstrap CI method. Defaults to ``"percentile"`` (raw
+            bootstrap quantiles). Pass ``"bca"`` for Efron's
+            bias-corrected and accelerated bootstrap — recommended
+            when the per-session value distribution is skewed or
+            piles against a bound; the adjustment is automatically
+            captured in :attr:`manifest` so a paper reader can tell
+            which method produced the reported numbers.
 
         Returns
         -------
@@ -358,6 +367,7 @@ class AggregateReport:
                 confidence=confidence,
                 n_samples=n_bootstrap,
                 random_seed=random_seed,
+                method=bootstrap_method,
             )
             if metric_id in ranges:
                 lo, hi = ranges[metric_id]
@@ -383,7 +393,7 @@ class AggregateReport:
             n_bootstrap=n_bootstrap,
             random_seed=random_seed,
             stats=stats,
-            manifest=_build_manifest(reports),
+            manifest=_build_manifest(reports, bootstrap_method=bootstrap_method),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -588,13 +598,16 @@ def _require_list(data: Mapping[str, object], key: str) -> Sequence[object]:
     return value
 
 
-def _build_manifest(reports: Sequence[SessionReport]) -> dict[str, object]:
+def _build_manifest(
+    reports: Sequence[SessionReport], *, bootstrap_method: BootstrapMethod = "percentile"
+) -> dict[str, object]:
     """Construct the reproducibility manifest for an aggregate run.
 
     Captures the fieldscope version, Python version, platform tag, a
-    hash of the default classifier rule tables, and the sorted list
-    of input session IDs. Lets a paper reader confirm (or deny) that
-    a cited aggregate was produced by the code they're inspecting.
+    hash of the default classifier rule tables, the sorted list of
+    input session IDs, and the bootstrap method used for CIs. Lets a
+    paper reader confirm (or deny) that a cited aggregate was
+    produced by the code they're inspecting.
     """
     session_ids = sorted(r.session_id for r in reports)
     return {
@@ -603,6 +616,7 @@ def _build_manifest(reports: Sequence[SessionReport]) -> dict[str, object]:
         "platform": _platform.platform(),
         "rule_table_sha256": _classifier_rule_sha256(),
         "input_session_ids": session_ids,
+        "bootstrap_method": bootstrap_method,
     }
 
 
