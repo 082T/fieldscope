@@ -256,7 +256,7 @@ def _cmd_report(
     output_format: str,
     output_path: Path | None,
 ) -> int:
-    loader = Session.from_jsonl if session_path.suffix.lower() == ".jsonl" else Session.from_log
+    loader = Session.load
     try:
         session = loader(session_path)
     except FieldscopeError as exc:
@@ -416,7 +416,7 @@ def _cmd_score_dir(
     metrics = _default_metrics()
     reports: list[SessionReport] = []
     for session_path in session_paths:
-        loader = Session.from_jsonl if session_path.suffix.lower() == ".jsonl" else Session.from_log
+        loader = Session.load
         try:
             session = loader(session_path)
         except FieldscopeError as exc:

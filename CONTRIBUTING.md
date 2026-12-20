@@ -45,7 +45,7 @@ src/fieldscope/
     _version.py               # single source of truth for __version__
     metrics/
         base.py               # Metric ABC + MetricResult
-        _tool_classification.py  # L0-L6 ToolClassifier rules
+        tool_classification.py   # L0-L6 ToolClassifier (public; injectable)
         _text_analysis.py     # shared file-hint extraction
         reversibility.py      # ReversibilityAwareness (L0-L6)
         correction_cascade.py # CorrectionCascade

@@ -174,6 +174,38 @@ class Session:
             raise SessionError(f"Failed to write session JSONL to {target}: {exc}.") from exc
 
     @classmethod
+    def load(cls, path: str | Path) -> Session:
+        """Load a session from ``path``, dispatching on the file suffix.
+
+        Delegates to :meth:`Session.from_jsonl` when ``path`` ends in
+        ``.jsonl`` (case-insensitive) and to :meth:`Session.from_log`
+        for every other suffix (including ``.json``). Useful when a
+        caller holds a path whose format is not known at the call site.
+
+        Parameters
+        ----------
+        path : str or pathlib.Path
+            Path to a session file produced by :meth:`save` or
+            :meth:`to_jsonl`.
+
+        Returns
+        -------
+        Session
+            Reconstructed session.
+
+        Raises
+        ------
+        SessionError
+            If the file cannot be read.
+        SchemaError
+            If the file contents violate the expected schema.
+        """
+        target = _coerce_path(path)
+        if target.suffix.lower() == ".jsonl":
+            return cls.from_jsonl(target)
+        return cls.from_log(target)
+
+    @classmethod
     def from_jsonl(cls, path: str | Path) -> Session:
         """Load a session from a JSON-lines file.
 

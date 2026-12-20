@@ -90,6 +90,27 @@ def test_from_log_accepts_str_path(fixtures_dir: Path) -> None:
     assert session.session_id == "s-minimal"
 
 
+# -------- Session.load dispatcher --------
+
+
+def test_load_dispatches_json_to_from_log(fixtures_dir: Path) -> None:
+    by_load = Session.load(fixtures_dir / "session_minimal.json")
+    by_from_log = Session.from_log(fixtures_dir / "session_minimal.json")
+    assert by_load == by_from_log
+
+
+def test_load_dispatches_jsonl_to_from_jsonl(tool_use_session: Session, tmp_path: Path) -> None:
+    destination = tmp_path / "session.jsonl"
+    tool_use_session.to_jsonl(destination)
+    assert Session.load(destination) == tool_use_session
+
+
+def test_load_is_case_insensitive_on_suffix(tool_use_session: Session, tmp_path: Path) -> None:
+    destination = tmp_path / "session.JSONL"
+    tool_use_session.to_jsonl(destination)
+    assert Session.load(destination) == tool_use_session
+
+
 # -------- Round-trip: save → from_log --------
 
 

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from fieldscope.events import PreToolUseEvent
-from fieldscope.metrics._tool_classification import (
+from fieldscope.metrics.tool_classification import (
     DEFAULT_LEVEL,
     classify_tool_call,
 )

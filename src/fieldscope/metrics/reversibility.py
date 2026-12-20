@@ -84,13 +84,13 @@ from fieldscope.events import (
     UserPromptSubmitEvent,
 )
 from fieldscope.metrics._text_analysis import extract_action_paths
-from fieldscope.metrics._tool_classification import (
+from fieldscope.metrics.base import Metric, MetricResult
+from fieldscope.metrics.tool_classification import (
     DEFAULT_CLASSIFIER,
     MAX_LEVEL,
     MIN_LEVEL,
     ToolClassifier,
 )
-from fieldscope.metrics.base import Metric, MetricResult
 from fieldscope.session import Session
 
 PermissionDetector = Callable[[NotificationEvent], bool]

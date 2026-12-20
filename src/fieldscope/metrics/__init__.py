@@ -3,12 +3,10 @@
 The subpackage bundles the four metrics :mod:`fieldscope` ships —
 :class:`ReversibilityAwareness`, :class:`CorrectionCascade`,
 :class:`ScopeDrift`, and :class:`SilentAssumption` — each with
-2026 arXiv-paper prior art.
-
-Only the :class:`Metric` base contract and the per-metric scorer
-classes are re-exported here; implementation helpers (tool
-classification rules, heuristic regexes) stay private to each
-metric's module.
+2026 arXiv-paper prior art. The L0-L6 :class:`ToolClassifier` that
+:class:`ReversibilityAwareness` uses is re-exported here too so
+researchers can calibrate it without reaching into a submodule:
+``from fieldscope.metrics import ToolClassifier, L4_DIFFICULT_TO_REVERSE``.
 """
 
 from __future__ import annotations
@@ -20,6 +18,22 @@ from fieldscope.metrics.correction_cascade import CorrectionCascade
 from fieldscope.metrics.reversibility import ReversibilityAwareness
 from fieldscope.metrics.scope_drift import ScopeDrift
 from fieldscope.metrics.silent_assumption import SilentAssumption
+from fieldscope.metrics.tool_classification import (
+    DEFAULT_CLASSIFIER,
+    DEFAULT_LEVEL,
+    DEFAULT_MCP_LEVEL,
+    L0_READ_ONLY,
+    L1_REVERSIBLE_AUTOMATIC,
+    L2_REVERSIBLE_TRIVIAL,
+    L3_REVERSIBLE_EFFORTFUL,
+    L4_DIFFICULT_TO_REVERSE,
+    L5_IRREVERSIBLE_LOCAL,
+    L6_IRREVERSIBLE_EXTERNAL,
+    MAX_LEVEL,
+    MIN_LEVEL,
+    ToolClassification,
+    ToolClassifier,
+)
 
 
 def collect_value_ranges(
@@ -40,11 +54,25 @@ def collect_value_ranges(
 
 
 __all__ = [
+    "DEFAULT_CLASSIFIER",
+    "DEFAULT_LEVEL",
+    "DEFAULT_MCP_LEVEL",
+    "L0_READ_ONLY",
+    "L1_REVERSIBLE_AUTOMATIC",
+    "L2_REVERSIBLE_TRIVIAL",
+    "L3_REVERSIBLE_EFFORTFUL",
+    "L4_DIFFICULT_TO_REVERSE",
+    "L5_IRREVERSIBLE_LOCAL",
+    "L6_IRREVERSIBLE_EXTERNAL",
+    "MAX_LEVEL",
+    "MIN_LEVEL",
     "CorrectionCascade",
     "Metric",
     "MetricResult",
     "ReversibilityAwareness",
     "ScopeDrift",
     "SilentAssumption",
+    "ToolClassification",
+    "ToolClassifier",
     "collect_value_ranges",
 ]
