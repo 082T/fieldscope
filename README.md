@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](docs/limitations.md)
 [![mypy: strict](https://img.shields.io/badge/mypy-strict-blue.svg)](pyproject.toml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25451177.svg)](https://doi.org/10.5281/zenodo.25451177)
+[![DOI](https://zenodo.org/badge/github/1503524609.svg)](https://doi.org/10.5281/zenodo.25451177)
 
 `fieldscope` consumes the Claude Code hook event stream from real coding sessions
 and produces *deployment-shaped* safety metrics that synthetic eval benchmarks
