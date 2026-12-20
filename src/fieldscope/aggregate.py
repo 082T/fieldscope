@@ -373,6 +373,12 @@ class AggregateReport:
                 lo, hi = ranges[metric_id]
                 ci_low = max(lo, min(hi, ci_low))
                 ci_high = max(lo, min(hi, ci_high))
+                # Independently clamping each bound to [lo, hi] can
+                # invert the interval if both landed outside the range
+                # on opposite sides (unreachable with the current
+                # include_predicate but trivial to defend against).
+                if ci_low > ci_high:
+                    ci_low, ci_high = ci_high, ci_low
             excluded = excluded_by_metric.get(metric_id, {})
             stats[metric_id] = AggregateMetricStats(
                 metric_id=metric_id,

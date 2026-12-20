@@ -112,8 +112,7 @@ class SilentAssumption(Metric):
                 status="multiple_transcripts",
                 reason=(
                     f"session references {len(transcript_paths)} distinct "
-                    f"transcript paths; fieldscope v0.1 does not aggregate "
-                    f"across them"
+                    f"transcript paths; fieldscope does not aggregate across them"
                 ),
             )
         transcript_path = next(iter(transcript_paths))

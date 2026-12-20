@@ -445,6 +445,38 @@ def test_value_ranges_absent_leaves_ci_unclamped() -> None:
     assert stats.ci_high > 1.0
 
 
+def test_value_ranges_clamp_preserves_bound_ordering(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Independently clamping each bound to [lo, hi] can theoretically
+    # invert the interval if a future bootstrap implementation ever
+    # returns bounds in the wrong order. Verify that the invariant
+    # ci_low <= ci_high survives even when a mis-behaving bootstrap
+    # feeds the clamping step with inverted inputs.
+    def _inverted_bootstrap(
+        values: object,
+        *,
+        confidence: float,
+        n_samples: int,
+        random_seed: int | None,
+        method: str,
+    ) -> tuple[float, float]:
+        # Return bounds on opposite sides of the clamp range so each
+        # independent clamp pushes them to opposite walls.
+        return (1.5, -0.5)
+
+    monkeypatch.setattr("fieldscope.aggregate.bootstrap_mean_ci", _inverted_bootstrap)
+    reports = [_report(f"s{i}", 0.5) for i in range(3)]
+    aggregate = AggregateReport.compute(
+        reports,
+        random_seed=0,
+        value_ranges={"constant": (0.0, 1.0)},
+    )
+    stats = aggregate.get("constant")
+    assert stats.ci_low <= stats.ci_high
+    assert stats.ci_low >= 0.0 and stats.ci_high <= 1.0
+
+
 def test_markdown_pretty_names_override_metric_id() -> None:
     reports = [_report("s1", 0.5), _report("s2", 0.5)]
     aggregate = AggregateReport.compute(reports, random_seed=0)
