@@ -53,6 +53,17 @@ class MetricResult:
     -----
     Round-trip through :meth:`to_dict` and :meth:`from_dict` is
     lossless *provided* every value in ``details`` is JSON-serializable.
+
+    **Degraded results carry a sentinel ``value`` and a non-``"ok"``
+    ``details["status"]``.** The convention across bundled metrics
+    is ``value=0.0`` on degradation (e.g. ``status="no_transcript"``,
+    ``"no_intent"``, ``"single_turn"``, ``"no_high_severity_calls"``).
+    If you aggregate ``value`` across many sessions **without first
+    filtering by status**, degraded sessions will bias the mean
+    toward zero. :meth:`fieldscope.AggregateReport.compute` filters
+    them by default via :func:`default_include_predicate`; if you
+    call :func:`fieldscope._bootstrap.bootstrap_mean_ci` or compute a
+    mean by hand, you must filter yourself.
     """
 
     metric_id: str

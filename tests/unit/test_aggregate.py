@@ -156,6 +156,45 @@ def test_iter_yields_each_stats_object() -> None:
 # -------- Round-trip --------
 
 
+def test_compute_populates_manifest() -> None:
+    # Manifest should carry fieldscope version, python version,
+    # platform, a classifier rule-table hash, and the sorted list of
+    # input session IDs so a reader can verify the exact code that
+    # produced any cited aggregate.
+    reports = [_report("s-b", 0.3), _report("s-a", 0.7)]
+    aggregate = AggregateReport.compute(reports, random_seed=0)
+    manifest = aggregate.manifest
+    assert "fieldscope_version" in manifest
+    assert "python_version" in manifest
+    assert "platform" in manifest
+    rule_hash = manifest["rule_table_sha256"]
+    assert isinstance(rule_hash, str) and len(rule_hash) == 64
+    assert manifest["input_session_ids"] == ["s-a", "s-b"]
+
+
+def test_manifest_round_trips_through_from_dict() -> None:
+    reports = [_report("s1", 0.5), _report("s2", 0.5)]
+    aggregate = AggregateReport.compute(reports, random_seed=0)
+    reconstructed = AggregateReport.from_dict(aggregate.to_dict())
+    assert reconstructed.manifest == aggregate.manifest
+
+
+def test_manifest_defaults_to_empty_for_older_payloads() -> None:
+    # Reports written before the manifest field existed must still
+    # load (backwards compatible with absent "manifest" key).
+    aggregate = AggregateReport.from_dict(
+        {
+            "schema_version": 1,
+            "n_sessions": 0,
+            "confidence": 0.95,
+            "n_bootstrap": 1000,
+            "random_seed": None,
+            "stats": {},
+        }
+    )
+    assert aggregate.manifest == {}
+
+
 def test_to_dict_from_dict_round_trip() -> None:
     reports = [_report(f"s{i}", float(i) / 4) for i in range(5)]
     aggregate = AggregateReport.compute(reports, random_seed=0)
@@ -393,6 +432,23 @@ def test_value_ranges_absent_leaves_ci_unclamped() -> None:
     stats = aggregate.get("unbounded")
     # No clamping to [0, 1] — raw CI reflects the true sample range.
     assert stats.ci_high > 1.0
+
+
+def test_markdown_pretty_names_override_metric_id() -> None:
+    reports = [_report("s1", 0.5), _report("s2", 0.5)]
+    aggregate = AggregateReport.compute(reports, random_seed=0)
+    md = aggregate.to_markdown(pretty_names={"constant": "Constant signal"})
+    assert "| Constant signal |" in md
+    assert "| constant |" not in md
+
+
+def test_markdown_show_stdev_adds_column() -> None:
+    reports = [_report(f"s{i}", float(i) / 4) for i in range(5)]
+    aggregate = AggregateReport.compute(reports, random_seed=0)
+    default_md = aggregate.to_markdown()
+    stdev_md = aggregate.to_markdown(show_stdev=True)
+    assert "Stdev" not in default_md
+    assert "Stdev" in stdev_md
 
 
 def test_markdown_renders_zero_n_as_em_dash() -> None:

@@ -90,6 +90,7 @@ class Session:
                 f"schema_version={type(self).SCHEMA_VERSION}. Upgrade fieldscope "
                 f"or re-export the session with an older writer."
             )
+        _validate_session_id(self.session_id)
         for index, event in enumerate(self.events):
             if event.session_id != self.session_id:
                 raise SchemaError(
@@ -389,6 +390,29 @@ def _require_sequence(data: Mapping[str, object], key: str) -> Sequence[object]:
     if not isinstance(value, list):
         raise SchemaError(f"Field {key!r} must be a list, got {type(value).__name__}.")
     return value
+
+
+def _validate_session_id(session_id: str) -> None:
+    """Reject session IDs that would be unsafe as a filename stem.
+
+    ``session_id`` is used as the stem of the per-session JSONL file
+    under ``~/.fieldscope/sessions/``, so empty, whitespace-only, or
+    path-separator-bearing values would either collide or escape the
+    intended directory. Reject at construction time rather than at
+    write time so the problem surfaces where it originates.
+    """
+    if not session_id or not session_id.strip():
+        raise SchemaError("Session.session_id must be a non-empty, non-whitespace string.")
+    forbidden = {"/", "\\", "\0"}
+    bad = forbidden & set(session_id)
+    if bad:
+        raise SchemaError(
+            f"Session.session_id {session_id!r} contains forbidden character(s) "
+            f"{sorted(bad)!r}; path separators and nulls would escape the "
+            f"per-session file layout."
+        )
+    if session_id in {".", ".."}:
+        raise SchemaError(f"Session.session_id {session_id!r} is a reserved directory name.")
 
 
 __all__ = ["Session"]

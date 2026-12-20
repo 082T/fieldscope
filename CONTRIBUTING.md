@@ -26,7 +26,7 @@ python -m mypy
 python -m pytest
 ```
 
-Coverage is enforced at 85% branch; current library coverage sits in
+Coverage is enforced at 95% branch; current library coverage sits in
 the mid-90s. If your change drops coverage below the floor, add tests.
 
 ## Where things live

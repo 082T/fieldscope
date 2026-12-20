@@ -52,3 +52,12 @@ def test_custom_metric_example_runs(
     assert rc == 0
     out = capsys.readouterr().out
     assert "unique_tool_count" in out
+
+
+def test_end_to_end_example_runs(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    module = _load_example("end_to_end")
+    rc = cast(int, module.main([str(EXAMPLES_DIR.parent / "tests" / "fixtures"), str(tmp_path)]))
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "Aggregate report" in out
+    assert "Reproducibility manifest" in out

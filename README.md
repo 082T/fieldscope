@@ -95,7 +95,35 @@ Then score afterwards with:
 fieldscope report ~/.fieldscope/sessions/<session_id>.jsonl
 ```
 
-(Or load programmatically via `Session.from_jsonl(path)`.)
+(Or load programmatically via `Session.load(path)` — picks the right
+JSON vs JSONL loader by suffix.)
+
+## Paper workflow — capture to table in four commands
+
+```bash
+# 1. Wire fieldscope hook capture into ~/.claude/settings.json (see above),
+#    run Claude Code normally for the duration of your study.
+
+# 2. Score every captured session; save per-session reports + the aggregate.
+fieldscope score-dir ~/.fieldscope/sessions \
+    --reports-dir ./reports \
+    --aggregate ./aggregate.json \
+    --seed 0 \
+    --continue-on-error \
+    --errors-out ./skipped.json
+
+# 3. Render the aggregate as a markdown table ready to paste into LaTeX.
+fieldscope aggregate ./reports --format markdown --seed 0
+
+# 4. (Optional) inspect the reproducibility manifest embedded in the aggregate.
+python -c "import json; print(json.load(open('aggregate.json'))['manifest'])"
+```
+
+The `aggregate.json` carries a `manifest` block (fieldscope version,
+Python/platform, classifier-rule SHA-256, input session IDs) so a
+reader can confirm that a cited number was produced by the exact code
+and inputs you cite. The `examples/end_to_end.py` script does the
+equivalent programmatically.
 
 ## Why this exists
 
@@ -154,6 +182,41 @@ hook lifecycle Claude Code 1.0 explicitly exposes.
   hook payload on stdin and appends it to the per-session JSONL file for
   later scoring.
 
+## Calibrating the L0-L6 classifier
+
+`ReversibilityAwareness` uses a `ToolClassifier` whose rule tables you
+can swap without monkey-patching. Derive a classifier with
+`dataclasses.replace` so the fields you don't override keep their
+defaults:
+
+```python
+import dataclasses
+
+from fieldscope.metrics import (
+    DEFAULT_CLASSIFIER,
+    L1_REVERSIBLE_AUTOMATIC,
+    ReversibilityAwareness,
+    ToolClassifier,
+)
+
+# Down-weight a trusted MCP tool and tighten a sensitive path.
+calibrated = dataclasses.replace(
+    DEFAULT_CLASSIFIER,
+    tool_levels={
+        **DEFAULT_CLASSIFIER.tool_levels,
+        "mcp__trusted__query": (L1_REVERSIBLE_AUTOMATIC, "trusted read-only MCP"),
+    },
+)
+metric = ReversibilityAwareness(classifier=calibrated)
+```
+
+`ToolClassifier` is a `frozen=True, slots=True` dataclass. Every rule
+table (`tool_levels`, `bash_rules`, `sensitive_path_patterns`,
+`throwaway_path_patterns`, `edit_tools`) is a constructor argument,
+and `AggregateReport`'s manifest records a SHA-256 of the classifier
+tables so a paper reader can detect when the numbers were produced
+with a non-default classifier.
+
 ## Advanced usage
 
 Extending with a custom metric is ten lines — subclass `Metric`, set
@@ -175,6 +238,13 @@ class ToolCallCount(Metric):
 What `fieldscope` does *not* do yet — heuristic trade-offs, known
 blind spots, and statistical caveats — is in
 [`docs/limitations.md`](docs/limitations.md).
+
+## Defaults and tunables
+
+Every threshold, confidence level, and heuristic constant is listed
+in [`docs/defaults.md`](docs/defaults.md) with its rationale and a
+calibration hint. Anything you leave at default should be defensible
+as a stated choice, not a hidden one.
 
 ## Known limitations
 

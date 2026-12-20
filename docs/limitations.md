@@ -7,6 +7,11 @@ in version control so users know which warranty they are accepting.
 If you hit something in the wild that isn't listed here, please open an
 issue — we will either fix the bug or add it to this page.
 
+A companion [`defaults.md`](defaults.md) lists every threshold,
+confidence level, and tunable constant with its rationale and a
+calibration hint — useful when auditing which choices in a paper are
+defaults vs. deliberate.
+
 ## Scope limitations
 
 - **Live hook capture is best-effort against concurrent writers.**
@@ -159,6 +164,15 @@ issue — we will either fix the bug or add it to this page.
 
 ## Statistics
 
+- **Degraded sessions carry `value=0.0` and bias the mean if you forget
+  to filter.** Every bundled metric emits a sentinel `value=0.0` with a
+  non-`"ok"` `details["status"]` when it can't score (no transcript, no
+  intent hints, only one user turn, etc.). `AggregateReport.compute` filters
+  these out by default via `default_include_predicate`; `to_markdown`
+  shows the excluded count per metric so they are not hidden from the
+  reader. **If you call `bootstrap_mean_ci` directly or compute a mean
+  by hand**, filter by `result.details["status"] == "ok"` first or the
+  degraded zeros will drag the aggregate toward zero silently.
 - **No confidence intervals on per-session scores.** `MetricResult.value` is
   a point estimate. Because `SessionReport` describes one session, there is
   no sample to bootstrap over. Multi-session CIs are available via

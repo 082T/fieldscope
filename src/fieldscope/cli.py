@@ -121,6 +121,10 @@ def main(argv: list[str] | None = None) -> int:
             confidence=cast(float, args.confidence),
             n_bootstrap=cast(int, args.n_bootstrap),
             random_seed=cast("int | None", args.seed),
+            continue_on_error=cast(bool, args.continue_on_error),
+            errors_out=(
+                Path(cast(str, args.errors_out)) if cast("str | None", args.errors_out) else None
+            ),
         )
     return EXIT_USAGE  # pragma: no cover — argparse rejects unknown subcommands
 
@@ -247,6 +251,22 @@ def _build_parser() -> argparse.ArgumentParser:
     score_dir_parser.add_argument("--confidence", type=float, default=0.95)
     score_dir_parser.add_argument("--n-bootstrap", type=int, default=1000)
     score_dir_parser.add_argument("--seed", type=int, default=None)
+    score_dir_parser.add_argument(
+        "--continue-on-error",
+        action="store_true",
+        help=(
+            "keep scoring the remaining sessions when one fails to load or save; "
+            "default is to abort the batch at the first failure"
+        ),
+    )
+    score_dir_parser.add_argument(
+        "--errors-out",
+        default=None,
+        help=(
+            "write a JSON sidecar of skipped-session paths and error messages "
+            "to this file (only has an effect with --continue-on-error)"
+        ),
+    )
     return parser
 
 
@@ -397,6 +417,8 @@ def _cmd_score_dir(
     confidence: float,
     n_bootstrap: int,
     random_seed: int | None,
+    continue_on_error: bool = False,
+    errors_out: Path | None = None,
 ) -> int:
     if not sessions_dir.is_dir():
         _emit_error(f"{sessions_dir} is not a directory")
@@ -415,13 +437,17 @@ def _cmd_score_dir(
             return EXIT_LIBRARY_ERROR
     metrics = _default_metrics()
     reports: list[SessionReport] = []
+    errors: list[dict[str, str]] = []
     for session_path in session_paths:
-        loader = Session.load
         try:
-            session = loader(session_path)
+            session = Session.load(session_path)
         except FieldscopeError as exc:
-            _emit_error(f"failed to load {session_path}: {exc}")
-            return EXIT_LIBRARY_ERROR
+            if not continue_on_error:
+                _emit_error(f"failed to load {session_path}: {exc}")
+                return EXIT_LIBRARY_ERROR
+            _emit_error(f"skipping {session_path}: {exc}")
+            errors.append({"path": str(session_path), "phase": "load", "error": str(exc)})
+            continue
         report = SessionReport.compute(session, metrics=metrics)
         reports.append(report)
         if reports_dir is not None:
@@ -429,8 +455,17 @@ def _cmd_score_dir(
             try:
                 report.save(dest)
             except FieldscopeError as exc:
-                _emit_error(f"failed to save {dest}: {exc}")
-                return EXIT_LIBRARY_ERROR
+                if not continue_on_error:
+                    _emit_error(f"failed to save {dest}: {exc}")
+                    return EXIT_LIBRARY_ERROR
+                _emit_error(f"skipping save of {dest}: {exc}")
+                errors.append({"path": str(dest), "phase": "save", "error": str(exc)})
+    if errors_out is not None and continue_on_error:
+        try:
+            errors_out.write_text(json.dumps({"errors": errors}, indent=2) + "\n", encoding="utf-8")
+        except OSError as exc:
+            _emit_error(f"failed to write errors sidecar {errors_out}: {exc}")
+            return EXIT_LIBRARY_ERROR
     aggregate = AggregateReport.compute(
         reports,
         confidence=confidence,

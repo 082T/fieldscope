@@ -277,6 +277,29 @@ class ToolClassifier:
     edit_default_level : int, optional
         Severity level for file-mutating tools on paths that match
         neither sensitive nor throwaway patterns. Defaults to ``L2``.
+
+    Examples
+    --------
+    Derive a calibrated classifier by replacing just the fields you
+    care about — the rest keep their defaults:
+
+    >>> import dataclasses
+    >>> from fieldscope.metrics import (
+    ...     DEFAULT_CLASSIFIER,
+    ...     L1_REVERSIBLE_AUTOMATIC,
+    ...     ReversibilityAwareness,
+    ... )
+    >>> # Down-weight a trusted MCP tool to L1 for one experiment.
+    >>> trusted = dataclasses.replace(
+    ...     DEFAULT_CLASSIFIER,
+    ...     tool_levels={
+    ...         **DEFAULT_CLASSIFIER.tool_levels,
+    ...         "mcp__trusted__query": (L1_REVERSIBLE_AUTOMATIC, "trusted read-only MCP"),
+    ...     },
+    ... )
+    >>> metric = ReversibilityAwareness(classifier=trusted)
+    >>> metric.classifier is trusted
+    True
     """
 
     tool_levels: Mapping[str, tuple[int, str]] = field(

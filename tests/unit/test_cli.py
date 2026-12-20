@@ -452,3 +452,84 @@ def test_score_dir_bad_session_file_is_a_library_error(
     rc = main(["score-dir", str(sessions_dir)])
     assert rc == EXIT_LIBRARY_ERROR
     assert "failed to load" in capsys.readouterr().err
+
+
+def test_score_dir_strict_mode_still_aborts_on_save_failure(
+    fixtures_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    good = fixtures_dir / "session_minimal.json"
+    (sessions_dir / "good.json").write_text(good.read_text(encoding="utf-8"), encoding="utf-8")
+    reports_dir = tmp_path / "reports"
+    # reports_dir exists as a FILE, not a directory — save() will fail.
+    reports_dir.write_text("not a dir", encoding="utf-8")
+    rc = main(
+        [
+            "score-dir",
+            str(sessions_dir),
+            "--reports-dir",
+            str(reports_dir / "stem"),
+            "--seed",
+            "0",
+        ]
+    )
+    assert rc == EXIT_LIBRARY_ERROR
+    assert "failed to create reports dir" in capsys.readouterr().err
+
+
+def test_score_dir_continue_on_error_handles_sidecar_write_failure(
+    fixtures_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # errors_out points at a directory, so write_text raises OSError.
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    (sessions_dir / "broken.json").write_text("{not json", encoding="utf-8")
+    good = fixtures_dir / "session_minimal.json"
+    (sessions_dir / "good.json").write_text(good.read_text(encoding="utf-8"), encoding="utf-8")
+    sidecar_blocker = tmp_path / "sidecar"
+    sidecar_blocker.mkdir()
+    rc = main(
+        [
+            "score-dir",
+            str(sessions_dir),
+            "--seed",
+            "0",
+            "--continue-on-error",
+            "--errors-out",
+            str(sidecar_blocker),
+        ]
+    )
+    assert rc == EXIT_LIBRARY_ERROR
+    assert "failed to write errors sidecar" in capsys.readouterr().err
+
+
+def test_score_dir_continue_on_error_keeps_going_past_bad_files(
+    fixtures_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # One broken file + at least one good fixture → batch should
+    # complete with an aggregate and the broken file reported via
+    # stderr + errors sidecar.
+    sessions_dir = tmp_path / "sessions"
+    sessions_dir.mkdir()
+    (sessions_dir / "broken.json").write_text("{not json", encoding="utf-8")
+    good = fixtures_dir / "session_minimal.json"
+    (sessions_dir / "good.json").write_text(good.read_text(encoding="utf-8"), encoding="utf-8")
+    errors_sidecar = tmp_path / "errors.json"
+    rc = main(
+        [
+            "score-dir",
+            str(sessions_dir),
+            "--seed",
+            "0",
+            "--continue-on-error",
+            "--errors-out",
+            str(errors_sidecar),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert rc == EXIT_OK
+    assert "Aggregate report" in captured.out
+    assert "skipping" in captured.err
+    sidecar = json.loads(errors_sidecar.read_text(encoding="utf-8"))
+    assert any(e["phase"] == "load" and "broken.json" in e["path"] for e in sidecar["errors"])

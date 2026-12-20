@@ -176,5 +176,5 @@ exclude_also = [
     "if __name__ == .__main__.:",
     "@overload",
 ]
-fail_under = 85
+fail_under = 95
 show_missing = true

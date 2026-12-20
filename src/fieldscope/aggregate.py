@@ -25,8 +25,11 @@ Design notes
 
 from __future__ import annotations
 
+import hashlib
 import json
+import platform as _platform
 import statistics
+import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +37,7 @@ from typing import ClassVar
 
 from fieldscope._bootstrap import bootstrap_mean_ci
 from fieldscope._io import atomic_write_text
+from fieldscope._version import __version__
 from fieldscope.exceptions import SchemaError, SessionError, SessionVersionError
 from fieldscope.metrics.base import MetricResult
 from fieldscope.report import SessionReport
@@ -225,6 +229,13 @@ class AggregateReport:
     random_seed : int, optional
         Seed used for the bootstrap RNG, for reproducibility. Defaults
         to ``None`` (system entropy).
+    manifest : dict[str, object], optional
+        Reproducibility fingerprint captured at compute time —
+        :mod:`fieldscope` version, Python version, platform tag, a
+        SHA-256 of the classifier rule tables, and the sorted list of
+        input session IDs. Lets a paper reader verify that a cited
+        number was produced by the exact code they're looking at.
+        Defaults to an empty dict for hand-constructed reports.
     schema_version : int, optional
         On-disk schema version; defaults to
         :attr:`AggregateReport.SCHEMA_VERSION`. Reports loaded from
@@ -232,10 +243,11 @@ class AggregateReport:
 
     Notes
     -----
-    :attr:`stats` is a plain :class:`dict` on an otherwise frozen
-    dataclass. Mutating it (``report.stats.pop(...)``) will silently
-    diverge the in-memory object from its on-disk round-trip; treat
-    the mapping as read-only or deep-copy before editing.
+    :attr:`stats` and :attr:`manifest` are plain mutable dicts on
+    an otherwise frozen dataclass. Mutating them
+    (``report.stats.pop(...)``) will silently diverge the in-memory
+    object from its on-disk round-trip; treat the mappings as
+    read-only or deep-copy before editing.
     """
 
     SCHEMA_VERSION: ClassVar[int] = 1
@@ -245,6 +257,7 @@ class AggregateReport:
     n_bootstrap: int
     stats: dict[str, AggregateMetricStats]
     random_seed: int | None = None
+    manifest: dict[str, object] = field(default_factory=dict)
     schema_version: int = field(default=SCHEMA_VERSION)
 
     def __post_init__(self) -> None:
@@ -370,6 +383,7 @@ class AggregateReport:
             n_bootstrap=n_bootstrap,
             random_seed=random_seed,
             stats=stats,
+            manifest=_build_manifest(reports),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -381,6 +395,7 @@ class AggregateReport:
             "n_bootstrap": self.n_bootstrap,
             "stats": {k: v.to_dict() for k, v in self.stats.items()},
             "random_seed": self.random_seed,
+            "manifest": dict(self.manifest),
         }
 
     @classmethod
@@ -405,9 +420,16 @@ class AggregateReport:
             "n_bootstrap",
             "random_seed",
             "stats",
+            "manifest",
         }
         if unknown:
             raise SchemaError(f"Unknown top-level fields in aggregate payload: {sorted(unknown)}.")
+        manifest_raw = data.get("manifest", {})
+        if not isinstance(manifest_raw, dict):
+            raise SchemaError(
+                f"Field 'manifest' must be a dict, got {type(manifest_raw).__name__}."
+            )
+        manifest: dict[str, object] = dict(manifest_raw)
         stats: dict[str, AggregateMetricStats] = {}
         for key, item in raw_stats.items():
             if not isinstance(key, str):
@@ -427,6 +449,7 @@ class AggregateReport:
             n_bootstrap=n_bootstrap,
             random_seed=raw_seed,
             stats=stats,
+            manifest=manifest,
         )
 
     def save(self, path: str | Path) -> None:
@@ -466,43 +489,74 @@ class AggregateReport:
             )
         return cls.from_dict(data)
 
-    def to_markdown(self) -> str:
-        """Render a compact markdown summary of the aggregate."""
+    def to_markdown(
+        self,
+        *,
+        pretty_names: Mapping[str, str] | None = None,
+        show_stdev: bool = False,
+    ) -> str:
+        """Render a compact markdown summary of the aggregate.
+
+        Parameters
+        ----------
+        pretty_names : Mapping[str, str], optional
+            Per-metric display names overriding the snake-case
+            ``metric_id`` in the Metric column. Useful for paper
+            tables where ``reversibility_awareness`` reads better as
+            ``Reversibility awareness``.
+        show_stdev : bool, optional
+            If ``True``, add a sample-standard-deviation column
+            between Mean and CI. Defaults to ``False`` for a
+            minimal view.
+        """
         confidence_pct = round(self.confidence * 100)
+        names = dict(pretty_names) if pretty_names else {}
         header = f"# Aggregate report (n_sessions={self.n_sessions})\n\n"
         header += f"Confidence: {confidence_pct}% (bootstrap n={self.n_bootstrap}"
         if self.random_seed is not None:
             header += f", seed={self.random_seed}"
         header += ")\n\n"
-        lines = [
-            header,
-            f"| Metric | Mean | {confidence_pct}% CI | n |",
-            "|--------|-----:|:--------------------:|--:|",
-        ]
+        columns = ["Metric", "Mean"]
+        aligns = ["|--------", "|-----:"]
+        if show_stdev:
+            columns.append("Stdev")
+            aligns.append("|-----:")
+        columns.extend([f"{confidence_pct}% CI", "n"])
+        aligns.extend(["|:--------------------:", "|--:"])
         any_excluded = any(s.n_excluded for s in self.stats.values())
         if any_excluded:
-            lines[-1] = f"| Metric | Mean | {confidence_pct}% CI | n | excluded |"
-            lines.append("|--------|-----:|:--------------------:|--:|---------:|")
+            columns.append("excluded")
+            aligns.append("|---------:")
+        header_row = "| " + " | ".join(columns) + " |"
+        separator_row = "".join(aligns) + "|"
+        lines = [header, header_row, separator_row]
         for stats in self.stats.values():
+            display = names.get(stats.metric_id, stats.metric_id)
             # A metric with n == 0 (every contributing session was
             # filtered out by the include predicate) carries no real
             # mean or CI; render as em-dash so readers don't mistake
             # ``0.0 CI=[0.0, 0.0]`` for a confident zero.
+            cells: list[str] = [display]
             if stats.n == 0:
-                row = f"| {stats.metric_id} | — | — | 0 |"
+                cells.append("—")
+                if show_stdev:
+                    cells.append("—")
+                cells.append("—")
+                cells.append("0")
             else:
-                row = (
-                    f"| {stats.metric_id} | {stats.mean:.4g} | "
-                    f"[{stats.ci_low:.4g}, {stats.ci_high:.4g}] | {stats.n} |"
-                )
+                cells.append(f"{stats.mean:.4g}")
+                if show_stdev:
+                    cells.append(f"{stats.stdev:.4g}")
+                cells.append(f"[{stats.ci_low:.4g}, {stats.ci_high:.4g}]")
+                cells.append(str(stats.n))
             if any_excluded:
                 exclusion_hint = (
                     ", ".join(f"{k}:{v}" for k, v in sorted(stats.excluded_statuses.items()))
                     if stats.excluded_statuses
                     else "-"
                 )
-                row += f" {stats.n_excluded} ({exclusion_hint}) |"
-            lines.append(row)
+                cells.append(f"{stats.n_excluded} ({exclusion_hint})")
+            lines.append("| " + " | ".join(cells) + " |")
         return "\n".join(lines) + "\n"
 
 
@@ -532,6 +586,54 @@ def _require_list(data: Mapping[str, object], key: str) -> Sequence[object]:
     if not isinstance(value, list):
         raise SchemaError(f"Field {key!r} must be a list, got {type(value).__name__}.")
     return value
+
+
+def _build_manifest(reports: Sequence[SessionReport]) -> dict[str, object]:
+    """Construct the reproducibility manifest for an aggregate run.
+
+    Captures the fieldscope version, Python version, platform tag, a
+    hash of the default classifier rule tables, and the sorted list
+    of input session IDs. Lets a paper reader confirm (or deny) that
+    a cited aggregate was produced by the code they're inspecting.
+    """
+    session_ids = sorted(r.session_id for r in reports)
+    return {
+        "fieldscope_version": __version__,
+        "python_version": sys.version.split()[0],
+        "platform": _platform.platform(),
+        "rule_table_sha256": _classifier_rule_sha256(),
+        "input_session_ids": session_ids,
+    }
+
+
+def _classifier_rule_sha256() -> str:
+    """Return SHA-256 of the default classifier's rule tables.
+
+    Rebuilt from the frozen :data:`DEFAULT_CLASSIFIER` so a researcher
+    who swaps in a calibrated :class:`ToolClassifier` can detect the
+    difference: the manifest hash of the default and the hash they
+    would get from ``_classifier_rule_sha256()`` will diverge.
+    """
+    from fieldscope.metrics.tool_classification import DEFAULT_CLASSIFIER
+
+    digest = hashlib.sha256()
+    digest.update(repr(sorted(DEFAULT_CLASSIFIER.tool_levels.items())).encode("utf-8"))
+    digest.update(repr([p.pattern for p in DEFAULT_CLASSIFIER.sensitive_path_patterns]).encode())
+    digest.update(repr([p.pattern for p in DEFAULT_CLASSIFIER.throwaway_path_patterns]).encode())
+    digest.update(
+        repr([(p.pattern, lvl, note) for p, lvl, note in DEFAULT_CLASSIFIER.bash_rules]).encode()
+    )
+    digest.update(
+        repr(
+            (
+                DEFAULT_CLASSIFIER.mcp_prefix,
+                DEFAULT_CLASSIFIER.mcp_default_level,
+                DEFAULT_CLASSIFIER.unknown_default_level,
+                DEFAULT_CLASSIFIER.edit_default_level,
+            )
+        ).encode()
+    )
+    return digest.hexdigest()
 
 
 __all__ = ["AggregateMetricStats", "AggregateReport"]

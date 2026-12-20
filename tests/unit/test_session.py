@@ -90,6 +90,27 @@ def test_from_log_accepts_str_path(fixtures_dir: Path) -> None:
     assert session.session_id == "s-minimal"
 
 
+# -------- session_id validation --------
+
+
+@pytest.mark.parametrize("bad_id", ["", "   ", "\t", "\n"])
+def test_empty_or_whitespace_session_id_rejected(bad_id: str) -> None:
+    with pytest.raises(SchemaError, match="non-empty"):
+        Session(session_id=bad_id, events=())
+
+
+@pytest.mark.parametrize("bad_id", ["a/b", "a\\b", "evil\0null"])
+def test_path_separator_session_id_rejected(bad_id: str) -> None:
+    with pytest.raises(SchemaError, match="forbidden character"):
+        Session(session_id=bad_id, events=())
+
+
+@pytest.mark.parametrize("bad_id", [".", ".."])
+def test_reserved_directory_session_id_rejected(bad_id: str) -> None:
+    with pytest.raises(SchemaError, match="reserved directory"):
+        Session(session_id=bad_id, events=())
+
+
 # -------- Session.load dispatcher --------
 
 
