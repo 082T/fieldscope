@@ -2,13 +2,12 @@
 
 ``fieldscope`` consumes the Claude Code hook event stream from real coding
 sessions and produces deployment-shaped safety metrics (reversibility
-awareness, silent-assumption rate, scope-drift, correction-cascade depth)
+awareness, correction-cascade rate, scope drift, silent-assumption rate)
 that synthetic eval benchmarks cannot capture.
 
 The top-level namespace re-exports the small set of symbols users typically
 import directly. Everything outside :data:`__all__` is private and may change
-between minor versions (while the project is ``0.x.y``, see
-`RULES.md` §6.7 for the full stability policy).
+between minor versions while the project is in ``0.x.y``.
 
 Examples
 --------

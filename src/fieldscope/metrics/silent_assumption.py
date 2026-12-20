@@ -18,10 +18,13 @@ with two signals, both pure-stdlib:
   messages carrying tool uses but fewer than ``min_text_chars``
   characters of prose. A message that invokes ``Edit`` with no
   explanation reads as silent.
-- **declaration_rate** (in ``details``) — fraction of tool uses whose
-  tool name appears in the enclosing message's text. A finer signal
-  but noisier (e.g. "I will read the file" counts but "I'll check
-  what's in there" doesn't).
+- **declaration_rate** (in ``details``) — fraction of **distinct
+  tool names per assistant message** whose name appears in the
+  enclosing message's text, summed across messages. Deduplicating
+  per message prevents three ``Edit`` invocations in one message
+  with a single "edit" mention from counting as 3/3 instead of
+  1/1. The raw invocation count is available as
+  ``total_tool_invocations``.
 
 Degradation
 -----------
@@ -207,10 +210,12 @@ class SilentAssumption(Metric):
     def _degraded(self, *, status: str, reason: str) -> MetricResult:
         """Return a zero-valued result with a diagnostic ``status`` key set.
 
-        Carries the same key set as the ``ok`` payload (empty-string
-        ``transcript_source`` when the transcript was never loaded)
-        so downstream consumers can read the shape uniformly without
-        branching on ``status``.
+        Carries every key the ``ok`` payload carries (with
+        empty/zero values where the transcript was never loaded),
+        plus a ``reason`` key describing why the metric degraded.
+        Downstream consumers can read the common keys without
+        branching on ``status`` and inspect ``reason`` separately
+        when they need it.
         """
         return MetricResult(
             metric_id=self.metric_id,

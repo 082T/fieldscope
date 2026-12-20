@@ -1,16 +1,28 @@
-"""Exception hierarchy for :mod:`fieldscope`.
+"""Exception and warning types for :mod:`fieldscope`.
 
-Every exception raised from library code inherits from
-:class:`FieldscopeError`, so callers can catch everything the library might
-throw with a single ``except FieldscopeError`` clause. The hierarchy is kept
-shallow (two levels) on purpose: deeper trees invite guessing which parent
-to catch.
+Every library-specific exception inherits from
+:class:`FieldscopeError`, so an ``except FieldscopeError`` clause
+catches every failure mode the library signals through its own
+hierarchy — bad schemas, I/O errors, future-schema reads. The
+hierarchy is intentionally flat: one level of direct children for the
+common cases (:class:`SchemaError`, :class:`SessionError`), with one
+leaf below :class:`SessionError` (:class:`SessionVersionError`) for
+the specific "schema from the future" case that benefits from a
+narrower catch.
 
-Rationale for a dedicated hierarchy (versus raising built-ins like
-``ValueError``) is in ``RULES.md`` §7.1 — the short version is that
-downstream code needs a way to distinguish "my library misbehaved" from
-"the user passed something unexpected to the stdlib" without parsing error
-messages.
+Constructor-time parameter validation uses the stdlib idiom
+(:class:`ValueError` raised from ``__init__``) rather than
+:class:`FieldscopeError`; this matches :file:`CONTRIBUTING.md`'s
+style rule and is what most Python libraries ship. Catch
+:class:`ValueError` separately when you need to handle bad-argument
+errors.
+
+:class:`SchemaWarning` lives in this module too but is emitted via
+the :mod:`warnings` channel, not raised — it signals forward-compat
+drift (unknown hook-payload fields) without interrupting control
+flow. It does not inherit from :class:`FieldscopeError` because
+standard ``warnings.filterwarnings`` handling expects
+:class:`UserWarning` as the base.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-`fieldscope` is pre-alpha (0.0.x). Only the latest released version is
+`fieldscope` is in alpha (0.1.x). Only the latest released version is
 considered supported; security patches will land as patch releases on
 whichever minor version is current when the issue is reported.
 

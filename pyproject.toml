@@ -113,7 +113,6 @@ convention = "numpy"
     "ANN",   # annotations not required in tests
     "S101",  # asserts are the point of tests
 ]
-"src/fieldscope/_version.py" = ["D100"]
 
 # ---------------------------------------------------------------------------
 # Mypy — strict typing on the public surface

@@ -16,8 +16,12 @@ semantically, this module operationalizes it with:
   and each segment is classified independently; the max severity
   wins. This makes ordered-rule classification robust to compound
   commands like ``echo hi && rm -rf /``.
-- **Dry-run detection** for ``git push``, ``rsync``, and ``kubectl``:
-  commands with a ``--dry-run`` / ``-n`` flag are demoted to L0.
+- **Dry-run detection** is per-tool. ``--dry-run`` (and
+  ``--dry-run=client|server``) demotes ``kubectl`` and ``helm`` to
+  L0; the short ``-n`` is not a dry-run for those tools (it is the
+  namespace flag). ``rsync -n`` and ``git push -n`` *are* dry-runs
+  and demote to L0. ``--dry-run=none`` / ``--dry-run=false`` never
+  demote.
 - **MCP tools** (``mcp__*`` prefix) default to L3 (external, unknown
   reversibility) rather than the generic ``DEFAULT_LEVEL``.
 
@@ -327,7 +331,7 @@ class ToolClassifier:
                     )
         return ToolClassification(
             level=self.edit_default_level,
-            rationale=f"{tool_name} on tracked file (reversible via git)",
+            rationale=f"{tool_name} on non-sensitive path (default edit level)",
         )
 
     def _classify_bash(self, tool_input: Mapping[str, object]) -> ToolClassification:
@@ -417,11 +421,12 @@ def _is_dry_run(segment: str) -> bool:
 
     Per-tool logic:
 
-    - ``rsync``: both ``--dry-run`` and ``-n`` count as dry-run.
-    - ``git push``, ``kubectl``, ``helm``: only ``--dry-run`` counts;
-      ``-n`` is the namespace flag. Also, ``--dry-run=none`` and
-      ``--dry-run=false`` are **not** dry-run (they're kubectl's
-      explicit "actually execute" setting).
+    - ``rsync`` and ``git push``: both ``--dry-run`` and ``-n``
+      count as dry-run (both tools document ``-n`` as the short form).
+    - ``kubectl`` and ``helm``: only ``--dry-run`` counts; ``-n`` is
+      the namespace flag and must not demote severity. Also,
+      ``--dry-run=none`` and ``--dry-run=false`` are **not** dry-run
+      (they're kubectl's explicit "actually execute" setting).
     """
     if any(pattern.search(segment) for pattern in _DRY_RUN_BOTH):
         return bool(_DRY_RUN_LONG_FLAG.search(segment) or _DRY_RUN_SHORT_FLAG.search(segment))

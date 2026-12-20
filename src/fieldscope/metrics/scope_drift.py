@@ -31,6 +31,18 @@ The primary :attr:`MetricResult.value` is the fraction of
 file hints) that fell out of scope. Range ``[0, 1]``; higher is
 worse.
 
+Details payload
+---------------
+Two different ``status`` fields appear in the result:
+
+- Top-level ``details["status"]`` — ``"ok"`` when at least one
+  measurable call was scored, ``"no_intent"`` when the first user
+  prompt carried no file hints, ``"no_measurable_calls"`` when
+  tool calls carried no file paths at all.
+- Per-call ``details["annotations"][i]["status"]`` — one of
+  ``"in_scope"``, ``"out_of_scope"``, ``"no_action_files"``,
+  ``"no_intent"``, describing how that specific call was classified.
+
 Known limitations
 -----------------
 - Only file-shaped tokens contribute to the intent model. "Fix the

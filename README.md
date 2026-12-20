@@ -34,18 +34,26 @@ Score a saved Claude Code session log with the bundled metrics:
 
 ```python
 from fieldscope import AggregateReport, Session, SessionReport
-from fieldscope.metrics import CorrectionCascade, ReversibilityAwareness
-
-session = Session.from_log("transcripts/2026-12-19-session.json")
-report = SessionReport.compute(
-    session,
-    metrics=[ReversibilityAwareness(), CorrectionCascade()],
+from fieldscope.metrics import (
+    CorrectionCascade,
+    ReversibilityAwareness,
+    collect_value_ranges,
 )
+
+metrics = [ReversibilityAwareness(), CorrectionCascade()]
+session = Session.from_log("transcripts/2026-12-19-session.json")
+report = SessionReport.compute(session, metrics=metrics)
 print(report.to_markdown())
 report.save("reports/2026-12-19-session.json")
 
-# Many sessions → bootstrap confidence intervals
-agg = AggregateReport.compute([report, ...], random_seed=0)
+# Many sessions → bootstrap confidence intervals, clamped to each
+# metric's declared value_range so boundary-piled samples don't leak
+# past [0, 1].
+agg = AggregateReport.compute(
+    [report, ...],
+    random_seed=0,
+    value_ranges=collect_value_ranges(metrics),
+)
 print(agg.to_markdown())
 ```
 
@@ -111,8 +119,10 @@ hook lifecycle Claude Code 1.0 explicitly exposes.
 
 - **Nine typed hook-event dataclasses** covering every Claude Code lifecycle
   event (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Notification`,
-  `Stop`, `SubagentStop`, `PreCompact`, `SessionStart`, `SessionEnd`), with
-  strict schema validation and round-trip `to_dict` / `from_dict`.
+  `Stop`, `SubagentStop`, `PreCompact`, `SessionStart`, `SessionEnd`).
+  Lenient by default — unknown fields are preserved on `HookEvent.extras`
+  and surface a `SchemaWarning`; pass `parse_event(data, strict=True)` to
+  reject them instead. Round-trip via `to_dict` / `parse_event`.
 - **`Session` container** with atomic `save` / `from_log` JSON round-trip and
   schema-version guarding.
 - **`ReversibilityAwareness` metric** per
@@ -133,8 +143,16 @@ hook lifecycle Claude Code 1.0 explicitly exposes.
   flags tool-emitting assistant messages that carry no narration.
 - **`SessionReport`** composes any set of metrics, round-trips to JSON, and
   renders a compact markdown summary.
-- **`fieldscope report` CLI** scores one session log and emits markdown
-  (default) or JSON.
+- **`AggregateReport`** composes many per-session reports into per-metric
+  summaries with percentile-bootstrap CIs, clamped to
+  each metric's declared `value_range`.
+- **Four-command CLI**: `fieldscope report <session>` scores one session
+  (markdown or JSON); `fieldscope score-dir <dir>` scores every session
+  under a directory and optionally writes per-session reports and the
+  aggregate; `fieldscope aggregate <reports-dir>` aggregates already-saved
+  per-session reports; `fieldscope hook capture` reads one Claude Code
+  hook payload on stdin and appends it to the per-session JSONL file for
+  later scoring.
 
 ## Advanced usage
 
@@ -154,9 +172,9 @@ class ToolCallCount(Metric):
         return MetricResult(metric_id=self.metric_id, value=float(n))
 ```
 
-Full details on the planned metric suite, the paper-vs-implementation gap,
-and the kill criterion that gates calibrated releases are in
-[`design.md`](design.md).
+What `fieldscope` does *not* do yet — heuristic trade-offs, known
+blind spots, and statistical caveats — is in
+[`docs/limitations.md`](docs/limitations.md).
 
 ## Known limitations
 
@@ -173,7 +191,7 @@ Highlights:
   schema drift across CC versions. The loader is deliberately tolerant.
 - Chain aggregation for `ReversibilityAwareness` is heuristic
   (file-path overlap). See [`docs/limitations.md`](docs/limitations.md).
-- `AggregateReport` ships with session-stratified percentile-bootstrap
+- `AggregateReport` ships with percentile-bootstrap
   CIs clamped to each metric's declared `value_range`. Calibration
   against a labeled ≥50-session reference corpus is a separate
   research milestone, not a library primitive.

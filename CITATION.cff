@@ -31,6 +31,12 @@ references:
     url: https://arxiv.org/abs/2607.07474
     notes: "Formal L0-L6 reversibility scale with chain-aggregation; the prior art behind the ReversibilityAwareness metric."
   - type: article
+    title: "Oversight Has a Capacity"
+    authors:
+      - name: "arXiv:2606.08919"
+    url: https://arxiv.org/abs/2606.08919
+    notes: "Oversight-capacity framing behind the CorrectionCascade metric."
+  - type: article
     title: "What Coding Agents Leave Unsaid"
     authors:
       - name: "arXiv:2610.20003"

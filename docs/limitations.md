@@ -1,6 +1,6 @@
 # Limitations
 
-`fieldscope` is a pre-alpha research library. This page is the canonical,
+`fieldscope` is an alpha research library. This page is the canonical,
 first-party list of what it does **not** claim to do yet. It is maintained
 in version control so users know which warranty they are accepting.
 
@@ -33,9 +33,14 @@ issue — we will either fix the bug or add it to this page.
 ### `ReversibilityAwareness`
 
 - **Tool-call classification is pattern-based, not state-aware.** `Edit` and
-  `Write` are always classified as L2 regardless of whether the target file
-  is git-tracked. An unknown MCP tool defaults to L2; this may over- or
-  under-estimate severity relative to the paper's definition.
+  `Write` default to L2 and are not git-aware (editing a tracked file is not
+  treated differently from editing an untracked one); the classifier *does*
+  escalate edits on sensitive paths (`/etc/`, `~/.ssh/`, `~/.aws/`, `.env`,
+  …) to L4 and demotes edits on throwaway paths (`/tmp/`, `build/`,
+  `__pycache__/`, …) to L1, but these are pattern-matched on the path
+  string. An unknown MCP tool defaults to L3 ("external, unknown
+  reversibility"); this may over- or under-estimate severity relative to
+  the paper's definition.
 - **`--dry-run` demotes to L0, which flattens some real-world nuance.**
   A `Bash` command carrying `--dry-run`/`-n` (plus the handful of
   explicitly whitelisted long-only flags for `kubectl` and `helm`) is
@@ -90,11 +95,13 @@ issue — we will either fix the bug or add it to this page.
   before trusting the aggregate rate.
 - **Depth is counted in `PreToolUseEvent`s, not in code lines or diff size.**
   A single `Bash` command that does extensive work counts as depth 1.
-- **"Silent-vs-asked" is not computed.** The design-doc split between
-  volunteer corrections and corrections that follow a clarification request
-  from Claude requires parsing Claude's natural-language response text,
-  which is not in the hook stream. Deferred to when transcript-file parsing
-  lands.
+- **"Silent-vs-asked" is not computed.** Splitting corrections into
+  volunteer corrections and corrections that follow a clarification
+  request from Claude requires classifying each assistant message as
+  a clarification question or not. The ``Transcript`` loader exposes
+  the raw text, but no built-in heuristic currently tags
+  clarification questions, so the split is left to downstream
+  analysis.
 
 ### `ScopeDrift`
 
@@ -159,11 +166,10 @@ issue — we will either fix the bug or add it to this page.
   deterministic under `random_seed`).
 - **No calibration against a labeled corpus.** All metric thresholds
   (L0–L6 boundaries, `permission_threshold=3`, correction-regex sensitivity)
-  are chosen by design-doc judgment, not fit to data. Calibration lands
-  when the reference dataset of ≥50 anonymized real sessions is assembled.
+  are chosen by judgment, not fit to data. Calibration against a
+  labeled reference corpus is future work.
 - **Bootstrap uses percentile intervals, not BCa.** The percentile method
   is biased for small `n` and skewed samples; bias-corrected accelerated
-  (BCa) intervals would be more conservative. For the n ≥ 50 reference
-  dataset the design doc targets, the bias is typically small, but users
-  comparing extreme-skew distributions should interpret the CIs with that
-  caveat.
+  (BCa) intervals would be more conservative. For modestly-sized samples
+  (n ≥ 50) the bias is typically small, but users comparing extreme-skew
+  distributions should interpret the CIs with that caveat.

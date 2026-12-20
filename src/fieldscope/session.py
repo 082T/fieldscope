@@ -56,6 +56,9 @@ class Session:
     ------
     SchemaError
         If any event's ``session_id`` differs from the session's.
+    SessionVersionError
+        If ``schema_version`` exceeds :attr:`Session.SCHEMA_VERSION`
+        (session was written by a newer :mod:`fieldscope`).
 
     Examples
     --------

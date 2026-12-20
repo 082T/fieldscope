@@ -10,7 +10,12 @@ import sys
 from pathlib import Path
 
 from fieldscope import Session, SessionReport
-from fieldscope.metrics import CorrectionCascade, ReversibilityAwareness
+from fieldscope.metrics import (
+    CorrectionCascade,
+    ReversibilityAwareness,
+    ScopeDrift,
+    SilentAssumption,
+)
 
 DEFAULT_FIXTURE = (
     Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "session_with_corrections.json"
@@ -24,7 +29,12 @@ def main(argv: list[str] | None = None) -> int:
     session = Session.from_log(session_path)
     report = SessionReport.compute(
         session,
-        metrics=[ReversibilityAwareness(), CorrectionCascade()],
+        metrics=[
+            ReversibilityAwareness(),
+            CorrectionCascade(),
+            ScopeDrift(),
+            SilentAssumption(),
+        ],
     )
     sys.stdout.write(report.to_markdown())
     return 0

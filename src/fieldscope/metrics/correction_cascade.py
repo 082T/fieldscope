@@ -11,18 +11,23 @@ How corrections are detected
 The hook stream carries ``UserPromptSubmitEvent`` for every user
 message but does not label which are initial asks, which are
 follow-ups, and which are corrections. :mod:`fieldscope` applies a
-regex heuristic over the prompt text:
+regex heuristic over the prompt text with two tiers:
 
-- the prompt starts with a reversal marker (``no``, ``wait``,
-  ``actually``, ``stop``, ``don't``, ``revert``, ``undo``);
-- the prompt contains an explicit disagreement phrase (``that's
-  wrong``, ``not what I meant``, ``you misunderstood``); or
-- the prompt contains an undo verb (``undo``, ``revert``,
-  ``rollback``).
+- **Weak leading markers** that count only when the prompt opens
+  with the word followed by punctuation *and* the prompt is short
+  enough to read as a direct response (``no``, ``wait``, ``stop``,
+  ``actually``, ``nope``).
+- **Strong patterns** matched anywhere in the prompt: explicit
+  disagreement (``that's wrong``, ``not what I meant``, ``you
+  misunderstood``), undo verbs (``undo``, ``revert``, ``rollback``),
+  and the narrowed ``don't + <coding-agent verb>`` family
+  (``delete``, ``touch``, ``modify``, ``change``, ``run``,
+  ``remove``, ``execute``, ``edit``, ``write``, ``push``,
+  ``commit``, ``create``, ``install``).
 
 The heuristic is intentionally conservative — false positives (a
 user genuinely pivoting with "actually, let me think...") are
-acknowledged in :doc:`docs/limitations` and the per-correction
+acknowledged in ``docs/limitations.md`` and the per-correction
 breakdown in ``details`` lets callers filter further.
 
 Depth
@@ -34,6 +39,8 @@ went far before hearing the course correction.
 
 Details payload
 ---------------
+- ``status : str`` — ``"ok"`` when two or more user turns were seen,
+  ``"single_turn"`` otherwise (unmeasurable)
 - ``user_turn_count : int``
 - ``correction_count : int``
 - ``correction_rate : float`` — the primary :attr:`MetricResult.value`

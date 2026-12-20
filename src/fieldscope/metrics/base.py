@@ -9,8 +9,8 @@ A metric is a stateful configuration object with one required method:
 
 Design notes
 ------------
-- One abstract method per the "one required method" rule in
-  ``RULES.md`` §3.1. Subclass + override + go.
+- Exactly one abstract method — ``score`` — so a subclass only has
+  to implement scoring logic. Keep the extension surface small.
 - ``metric_id`` is a :class:`ClassVar` so serialized
   :class:`MetricResult` payloads can round-trip without the metric
   instance (and without tying the ID to construction-time state).

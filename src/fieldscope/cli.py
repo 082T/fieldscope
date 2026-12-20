@@ -1,6 +1,6 @@
 """Command-line entry point for :mod:`fieldscope`.
 
-Exposes three subcommands:
+Exposes four subcommands:
 
 - ``fieldscope report <session-path>`` — score one session log with the
   bundled metrics and emit JSON or markdown.
@@ -11,6 +11,10 @@ Exposes three subcommands:
 - ``fieldscope aggregate <reports-dir>`` — load every ``*.json`` under
   the directory as a :class:`SessionReport` and emit an
   :class:`AggregateReport` with bootstrap CIs.
+- ``fieldscope score-dir <sessions-dir>`` — score every ``*.json``/
+  ``*.jsonl`` session under the directory with the bundled metrics
+  and emit the :class:`AggregateReport`, optionally saving per-session
+  reports and the aggregate.
 
 Return codes follow sysexits-style conventions:
 

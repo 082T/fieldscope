@@ -1,8 +1,9 @@
 """Deployment-shaped safety metrics for Claude Code sessions.
 
-The subpackage bundles the metrics :mod:`fieldscope` ships (currently
-:class:`ReversibilityAwareness` and :class:`CorrectionCascade`), each
-with 2026 arXiv-paper prior art.
+The subpackage bundles the four metrics :mod:`fieldscope` ships —
+:class:`ReversibilityAwareness`, :class:`CorrectionCascade`,
+:class:`ScopeDrift`, and :class:`SilentAssumption` — each with
+2026 arXiv-paper prior art.
 
 Only the :class:`Metric` base contract and the per-metric scorer
 classes are re-exported here; implementation helpers (tool

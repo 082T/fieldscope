@@ -26,7 +26,7 @@ Design notes
 
 See Also
 --------
-fieldscope.session.Session : container that holds a list of these events.
+fieldscope.session.Session : container that holds a tuple of these events.
 """
 
 from __future__ import annotations

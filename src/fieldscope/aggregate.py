@@ -3,9 +3,9 @@
 An :class:`AggregateReport` composes any sequence of
 :class:`SessionReport`s into per-metric summary statistics plus
 percentile-bootstrap confidence intervals over the sample mean. This
-is the shape the design doc's "field-vs-synthetic gap report" plugs
-into: compute fieldscope on real sessions, compute fieldscope on a
-synthetic benchmark, compare the two aggregates.
+is the shape a field-vs-synthetic comparison needs: compute fieldscope
+on real sessions, compute fieldscope on a synthetic benchmark,
+compare the two aggregates.
 
 Heterogeneous reports are supported — a metric need not appear in
 every input report. The aggregate carries ``n`` per metric so the
@@ -220,10 +220,11 @@ class AggregateReport:
         Confidence level used for every per-metric CI.
     n_bootstrap : int
         Number of bootstrap resamples per metric.
-    random_seed : int, optional
-        Seed used for the bootstrap RNG, for reproducibility.
     stats : dict[str, AggregateMetricStats]
         Per-metric aggregate summaries, keyed by ``metric_id``.
+    random_seed : int, optional
+        Seed used for the bootstrap RNG, for reproducibility. Defaults
+        to ``None`` (system entropy).
     schema_version : int, optional
         On-disk schema version; defaults to
         :attr:`AggregateReport.SCHEMA_VERSION`. Reports loaded from
@@ -242,8 +243,8 @@ class AggregateReport:
     n_sessions: int
     confidence: float
     n_bootstrap: int
-    random_seed: int | None
     stats: dict[str, AggregateMetricStats]
+    random_seed: int | None = None
     schema_version: int = field(default=SCHEMA_VERSION)
 
     def __post_init__(self) -> None:
@@ -378,8 +379,8 @@ class AggregateReport:
             "n_sessions": self.n_sessions,
             "confidence": self.confidence,
             "n_bootstrap": self.n_bootstrap,
-            "random_seed": self.random_seed,
             "stats": {k: v.to_dict() for k, v in self.stats.items()},
+            "random_seed": self.random_seed,
         }
 
     @classmethod

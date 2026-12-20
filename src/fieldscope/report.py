@@ -6,10 +6,9 @@ round-trips to disk as JSON (same atomic-write pattern as
 :class:`Session`) and renders a compact markdown summary suitable for
 the ``fieldscope report`` CLI.
 
-Multi-session aggregation (bootstrap CIs across many sessions) will
-live in a sibling :class:`AggregateReport` class in a later release;
-keeping the per-session shape small and sharp now makes that split
-cleaner later.
+Multi-session aggregation (bootstrap CIs across many sessions) is
+provided by the sibling :class:`fieldscope.AggregateReport`; this
+module stays focused on the per-session shape.
 """
 
 from __future__ import annotations
