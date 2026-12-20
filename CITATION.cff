@@ -18,10 +18,12 @@ identifiers:
   - type: url
     value: https://github.com/082T/fieldscope
     description: Source repository
-  # Drop a Zenodo DOI here once the release is deposited:
-  # - type: doi
-  #   value: 10.5281/zenodo.XXXXXXX
-  #   description: Zenodo archive of v0.2.0
+  - type: doi
+    value: 10.5281/zenodo.25451177
+    description: Zenodo concept DOI (always-latest-version)
+  - type: doi
+    value: 10.5281/zenodo.25451178
+    description: Zenodo archive of v0.2.0
 repository-code: https://github.com/082T/fieldscope
 license: MIT
 keywords:

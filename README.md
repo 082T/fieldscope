@@ -8,6 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](docs/limitations.md)
 [![mypy: strict](https://img.shields.io/badge/mypy-strict-blue.svg)](pyproject.toml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25451177.svg)](https://doi.org/10.5281/zenodo.25451177)
 
 `fieldscope` consumes the Claude Code hook event stream from real coding sessions
 and produces *deployment-shaped* safety metrics that synthetic eval benchmarks
@@ -27,6 +28,20 @@ uv add fieldscope
 ```
 
 Requires Python 3.11+.
+
+### Install the in-development tip
+
+While `fieldscope` is alpha the `main` branch gets improvements between
+PyPI releases. To pick those up:
+
+```bash
+pip install git+https://github.com/082T/fieldscope.git
+# or to pin to a specific commit:
+pip install git+https://github.com/082T/fieldscope.git@<commit-sha>
+```
+
+Published releases on PyPI remain the citation target (every tag is
+archived on Zenodo with a DOI — see [Citation](#citation)).
 
 ## Quickstart
 
@@ -332,14 +347,20 @@ If you use `fieldscope` in research, please cite it via the metadata in
 
 ```bibtex
 @software{torbarina_fieldscope_2026,
-  author  = {Torbarina, Roko},
-  title   = {fieldscope: field-evaluation metrics for coding agents via Claude Code hooks},
-  year    = {2026},
-  version = {0.2.0},
-  url     = {https://github.com/082T/fieldscope},
-  license = {MIT},
+  author    = {Torbarina, Roko},
+  title     = {fieldscope: field-evaluation metrics for coding agents via Claude Code hooks},
+  year      = {2026},
+  version   = {0.2.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25451178},
+  url       = {https://doi.org/10.5281/zenodo.25451178},
+  license   = {MIT},
 }
 ```
+
+The DOI above pins to v0.2.0. Use the concept DOI
+[10.5281/zenodo.25451177](https://doi.org/10.5281/zenodo.25451177) when
+you want to cite "whatever the latest archived version is."
 
 ## License
 
