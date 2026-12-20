@@ -335,7 +335,7 @@ If you use `fieldscope` in research, please cite it via the metadata in
   author  = {Torbarina, Roko},
   title   = {fieldscope: field-evaluation metrics for coding agents via Claude Code hooks},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/082T/fieldscope},
   license = {MIT},
 }

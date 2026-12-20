@@ -8,4 +8,4 @@ distribution version on PyPI and the git tag of the release commit.
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

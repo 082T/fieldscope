@@ -12,8 +12,16 @@ authors:
   - family-names: Torbarina
     given-names: Roko
     email: rokotorbarina9@gmail.com
-version: 0.1.0
+version: 0.2.0
 date-released: 2026-12-20
+identifiers:
+  - type: url
+    value: https://github.com/082T/fieldscope
+    description: Source repository
+  # Drop a Zenodo DOI here once the release is deposited:
+  # - type: doi
+  #   value: 10.5281/zenodo.XXXXXXX
+  #   description: Zenodo archive of v0.2.0
 repository-code: https://github.com/082T/fieldscope
 license: MIT
 keywords:
